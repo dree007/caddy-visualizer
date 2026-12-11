@@ -7,6 +7,8 @@ const plural = (n: number, one: string, many: string) =>
 export const en = {
   app: {
     name: "Caddy Visualizer",
+    /** Home-screen label; the full name does not fit under an app icon. */
+    shortName: "Caddy",
     description: "Manage and observe a Caddy server",
     brandHome: "Caddy Visualizer – Dashboard",
   },
@@ -41,7 +43,7 @@ export const en = {
     settings: {
       label: "Settings",
       short: "Settings",
-      intro: "Connection to Caddy and log ingestion.",
+      intro: "Connection to Caddy, log ingestion and personal preferences.",
     },
   },
   account: {
@@ -55,6 +57,10 @@ export const en = {
     design: "Design",
     logout: "Log out",
     settings: "Appearance and language",
+    install: "Install as app",
+    installIos: "In Safari: Share, then “Add to Home Screen”.",
+    installManual:
+      "In the browser menu, choose “Install app”; in Safari, File → “Add to Dock”.",
   },
   languages: { en: "English", de: "Deutsch" },
   common: {
@@ -335,6 +341,22 @@ export const en = {
       seriesLabel: (name: string, total: string) =>
         `${name}: ${total} requests over time`,
     },
+    sourceIps: {
+      heading: "Top source IPs",
+      intro:
+        "Which addresses sent the most requests to each host, measured from Caddy's access log.",
+      window: (from: string, to: string) => `Measured ${from} – ${to}`,
+      clipped: "Source IPs are kept for 14 days.",
+      empty: "No requests in this period.",
+      ip: "Source IP",
+      requests: "Requests",
+      share: "Share of host",
+      hostRequests: (n: string) => `${n} requests`,
+      unknown: "Unknown (not logged)",
+      showLogs: (ip: string, host: string) => `Logs of ${ip} for ${host}`,
+      moreHosts: (n: number) =>
+        `${n} more ${n === 1 ? "host" : "hosts"}: choose one in the host filter.`,
+    },
     hosts: {
       heading: "Hosts",
       empty: "No requests in this period.",
@@ -350,8 +372,15 @@ export const en = {
     filter: "Filter logs",
     host: "Host",
     status: "Status",
+    code: "Code",
+    codePlaceholder: "e.g. 404",
     all: "All",
     pathContains: "Path contains",
+    sourceIp: "Source IP",
+    sourceIpPlaceholder: "e.g. 192.168.",
+    sourceIpHint:
+      "A complete address matches exactly, part of one (e.g. 192.168.) matches every address containing it.",
+    sourceIpUnknown: "unknown",
     apply: "Filter",
     reset: "Reset",
     noMatchTitle: "No matching entries",
@@ -368,6 +397,14 @@ export const en = {
   settings: {
     title: "Settings",
     proxyAuth: "Authentication is managed by an external reverse proxy.",
+    appearance: {
+      heading: "Appearance",
+      description:
+        "Light, dark or like your system. The choice applies to both designs.",
+      systemHint: "Like your operating system.",
+      lightHint: "Light surfaces, dark text.",
+      darkHint: "Dark surfaces, light text.",
+    },
     design: {
       heading: "Design",
       description:
@@ -377,9 +414,20 @@ export const en = {
       schematic: "Schematic",
       schematicHint: "Cool grey-white, navy and petrol, like a wiring diagram.",
     },
-    moreTitle: "More settings to come",
-    moreText:
-      "Account and retention settings will live here. Appearance, language and logout are in the account menu.",
+    language: {
+      heading: "Language",
+      description:
+        "Language of the interface. Times and numbers follow the language.",
+    },
+    install: {
+      heading: "Installation",
+      description:
+        "Install Caddy Visualizer on this device. It then runs without the address and browser bars.",
+    },
+    session: {
+      heading: "Session",
+      description: "Signs you out in this browser.",
+    },
     caddy: {
       heading: "Caddy connection",
       connection: "Connection",
@@ -413,6 +461,10 @@ export const en = {
         "The file is not readable for the manager (UID 1000), usually because Caddy created it before “mode 644” was in the Caddyfile. Run once:",
       lockUnavailableHelp:
         "The manager (UID 1000) cannot create its lock file in the managed directory, usually because the directory is missing (README, section “Prepare Caddy”) or belongs to root. Until then it neither reads the access log nor applies changes. Run once; it picks up the change within seconds:",
+      clientIp: "Source IPs",
+      clientIpDisabled: "not stored",
+      clientIpDisabledHelp:
+        "Storing source IPs is turned off (STORE_CLIENT_IP=false). New entries are stored without an IP. IPs already stored are not deleted; they expire with their log entries after 14 days.",
     },
   },
   config: {

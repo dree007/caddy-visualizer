@@ -78,8 +78,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Static assets and the app icons stay public (the login page shows them).
+  // Static assets, the app icons and the manifest stay public: the login page
+  // shows the icons, and the browser reads the manifest before installing.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|icons/|manifest.webmanifest).*)",
   ],
 };

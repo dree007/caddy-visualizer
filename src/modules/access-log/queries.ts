@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, lt, sql, type SQL } from "drizzle-orm";
 
+import { isIPv4, isIPv6 } from "@/modules/caddy/ip-address";
 import type { Db } from "@/server/db/client";
 
 import { accessLogEntries, ENTRY_RETENTION_MS, trafficHourly } from "./schema";
@@ -358,11 +359,24 @@ export function knownHosts(db: Db, now: Date = new Date()): string[] {
 export interface LogQuery {
   host?: string;
   statusClass?: StatusClass;
+  /** Exact HTTP status code (100–599). */
+  status?: number;
   /** Substring of the path. */
   path?: string;
+  /**
+   * Source IP: a complete address matches exactly, anything else as a
+   * substring (e.g. `192.168.` or `2001:db8:`). See `sourceIpFilter`.
+   */
+  ip?: string;
   /** Only entries older than this id (paging). */
   beforeId?: number;
   limit?: number;
+}
+
+/** Exact status code from a raw query value; null outside 100–599 or invalid. */
+export function parseStatusCode(value: unknown): number | null {
+  if (typeof value !== "string" || !/^[1-5]\d{2}$/.test(value)) return null;
+  return Number(value);
 }
 
 /** Newest first. */
@@ -373,6 +387,7 @@ export function recentEntries(db: Db, query: LogQuery = {}) {
     query.path
       ? sql`${accessLogEntries.path} like ${`%${escapeLike(query.path)}%`} escape '\\'`
       : undefined,
+    sourceIpCondition(query.ip),
   ];
   if (query.statusClass) {
     const base = Number(query.statusClass[0]) * 100;
@@ -381,6 +396,9 @@ export function recentEntries(db: Db, query: LogQuery = {}) {
       lt(accessLogEntries.status, base + 100),
     );
   }
+  if (query.status !== undefined) {
+    conditions.push(eq(accessLogEntries.status, query.status));
+  }
   return db
     .select()
     .from(accessLogEntries)
@@ -388,6 +406,112 @@ export function recentEntries(db: Db, query: LogQuery = {}) {
     .orderBy(desc(accessLogEntries.id))
     .limit(query.limit ?? 100)
     .all();
+}
+
+/**
+ * The source IP search as typed: lower case, trimmed, brackets dropped.
+ * `null` when it is empty or contains anything an IP address cannot.
+ */
+export function sourceIpFilter(
+  value: string | undefined,
+): { ip: string; exact: boolean } | null {
+  if (!value) return null;
+  let ip = value.trim().toLowerCase();
+  if (ip.startsWith("[") && ip.endsWith("]")) ip = ip.slice(1, -1);
+  if (!/^[0-9a-f:.]{1,45}$/.test(ip)) return null;
+  return { ip, exact: isIPv4(ip) || isIPv6(ip) };
+}
+
+function sourceIpCondition(value: string | undefined): SQL | undefined {
+  const filter = sourceIpFilter(value);
+  if (!filter) return undefined;
+  return filter.exact
+    ? eq(accessLogEntries.clientIp, filter.ip)
+    : sql`${accessLogEntries.clientIp} like ${`%${filter.ip}%`}`;
+}
+
+/** Requests of one source IP to a host. */
+export interface SourceIpRow {
+  ip: string;
+  requests: number;
+}
+
+/** The busiest source IPs of one host. */
+export interface HostSourceIps {
+  host: string;
+  /** Requests of the host in the measured window, with or without IP. */
+  requests: number;
+  /** Most requests first, at most `limit`. */
+  ips: SourceIpRow[];
+  /** Requests logged without a source IP (e.g. stored before it was read). */
+  unknown: number;
+}
+
+export interface SourceIpMetrics {
+  /** The measured window (epoch ms): `from` up to `to` (now). */
+  from: number;
+  to: number;
+  /** The window is shorter than the range: entries are kept 14 days. */
+  clipped: boolean;
+  /** Hosts with requests, most requests first. */
+  hosts: HostSourceIps[];
+}
+
+/**
+ * Top source IPs per host of the range, counted from stored access log
+ * entries (kept 14 days, like `loadUpstreamMetrics`).
+ */
+export function loadSourceIpMetrics(
+  db: Db,
+  {
+    range,
+    host,
+    limit = 5,
+    now = new Date(),
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+  }: {
+    range: Range;
+    host?: string;
+    /** IPs per host. */
+    limit?: number;
+    now?: Date;
+    timeZone?: string;
+  },
+): SourceIpMetrics {
+  const start = bucketsOf(range, now, timeZone)[0]!.start;
+  const from = Math.max(start, now.getTime() - ENTRY_RETENTION_MS);
+  const hostCondition = host
+    ? sql` and ${accessLogEntries.host} = ${host}`
+    : sql``;
+  const rows = db.all<{ host: string; ip: string | null; requests: number }>(
+    sql`select host, ip, requests from (select ${accessLogEntries.host} as host, ${accessLogEntries.clientIp} as ip, count(*) as requests, row_number() over (partition by ${accessLogEntries.host}, ${accessLogEntries.clientIp} is null order by count(*) desc, ${accessLogEntries.clientIp}) as rank from ${accessLogEntries} where ${accessLogEntries.ts} >= ${from}${hostCondition} group by ${accessLogEntries.host}, ${accessLogEntries.clientIp}) where ip is null or rank <= ${limit}`,
+  );
+  const totals = db.all<{ host: string; requests: number }>(
+    sql`select ${accessLogEntries.host} as host, count(*) as requests from ${accessLogEntries} where ${accessLogEntries.ts} >= ${from}${hostCondition} group by ${accessLogEntries.host}`,
+  );
+  const hosts = new Map<string, HostSourceIps>(
+    totals.map((row) => [
+      row.host,
+      { host: row.host, requests: row.requests, ips: [], unknown: 0 },
+    ]),
+  );
+  for (const row of rows) {
+    const entry = hosts.get(row.host);
+    if (!entry) continue;
+    if (row.ip === null) entry.unknown += row.requests;
+    else entry.ips.push({ ip: row.ip, requests: row.requests });
+  }
+  for (const entry of hosts.values()) {
+    entry.ips.sort((a, b) => b.requests - a.requests || (a.ip < b.ip ? -1 : 1));
+  }
+  return {
+    from,
+    to: now.getTime(),
+    clipped: from > start,
+    hosts: [...hosts.values()].sort(
+      (a, b) => b.requests - a.requests || a.host.localeCompare(b.host),
+    ),
+  };
 }
 
 function escapeLike(value: string): string {

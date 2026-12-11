@@ -51,7 +51,8 @@ export function ingestionStatus(): IngestionStatus | null {
 
 export function startIngestion(log: Pick<Console, "info" | "warn">): void {
   if (globalForIngestion.accessLogIngestion) return;
-  const path = getEnv().CADDY_ACCESS_LOG_FILE;
+  const { CADDY_ACCESS_LOG_FILE: path, STORE_CLIENT_IP: storeClientIp } =
+    getEnv();
   const status: IngestionStatus = {
     path,
     state: "idle",
@@ -78,7 +79,9 @@ export function startIngestion(log: Pick<Console, "info" | "warn">): void {
         return;
       }
       const db = getDb();
-      const result = await ingestOnce(db, path);
+      const result = await ingestOnce(db, path, new Date(), {
+        storeClientIp,
+      });
       status.state = result.state;
       status.lastStored = result.stored;
       status.message = result.gap ? code("ingestion.gap") : undefined;

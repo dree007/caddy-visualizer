@@ -1,35 +1,30 @@
 "use client";
 
-import { Languages, LogOut, Monitor, Moon, Sun, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import Link from "next/link";
-import { useTheme } from "next-themes";
-import { useTransition } from "react";
 
 import { DesignMenuGroup } from "@/components/design/design-switcher";
+import { AppearanceMenuGroup } from "@/components/preferences/appearance";
+import { InstallAppMenuItem } from "@/components/preferences/install-app";
+import { LanguageMenuGroup } from "@/components/preferences/language";
+import { LogoutMenuItem, useLogout } from "@/components/preferences/logout";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { secondaryNavItems } from "@/config/navigation";
 import { useI18n } from "@/i18n/client";
-import { LOCALES } from "@/i18n/locales";
-import { logoutAction } from "@/server/auth/actions";
-import { setLocaleAction } from "@/server/i18n-actions";
 
 /** `username: null`: built-in login disabled, so no account and no logout. */
 export function AccountMenu({ username }: { username: string | null }) {
-  const { theme, setTheme } = useTheme();
-  const [loggingOut, startLogout] = useTransition();
-  const [, startLocale] = useTransition();
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
+  const { loggingOut, logout } = useLogout();
 
   return (
     <DropdownMenu>
@@ -66,42 +61,14 @@ export function AccountMenu({ username }: { username: string | null }) {
             </Link>
           </DropdownMenuItem>
         ))}
-        <DropdownMenuLabel className="text-xs text-muted-foreground">
-          {t.account.appearance}
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
-          <DropdownMenuRadioItem value="system">
-            <Monitor /> {t.account.system}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="light">
-            <Sun /> {t.account.light}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="dark">
-            <Moon /> {t.account.dark}
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-        <DropdownMenuLabel className="text-xs text-muted-foreground">
-          {t.account.language}
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={locale}
-          onValueChange={(next) => startLocale(() => setLocaleAction(next))}
-        >
-          {LOCALES.map((option) => (
-            <DropdownMenuRadioItem key={option} value={option} lang={option}>
-              <Languages /> {t.languages[option]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        <InstallAppMenuItem />
+        <AppearanceMenuGroup />
+        <LanguageMenuGroup />
         <DesignMenuGroup />
         {username ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={() => startLogout(() => logoutAction())}
-            >
-              <LogOut /> {t.account.logout}
-            </DropdownMenuItem>
+            <LogoutMenuItem pending={loggingOut} onSelect={logout} />
           </>
         ) : null}
       </DropdownMenuContent>

@@ -1,0 +1,1 @@
+ALTER TABLE `access_log_entries` ADD `client_ip` text;

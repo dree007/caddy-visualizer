@@ -7,6 +7,7 @@ import {
   loadHostUpstreamFlows,
   type LogQuery,
   loadMetrics,
+  loadSourceIpMetrics,
   loadUpstreamMetrics,
   type Range,
   recentEntries,
@@ -70,10 +71,31 @@ export type UpstreamDistribution = NonNullable<
   Awaited<ReturnType<typeof loadUpstreamDistribution>>
 >;
 
+/**
+ * Top source IPs per host: for one host its 10 busiest addresses, otherwise
+ * the 5 busiest of every host. `null` with `STORE_CLIENT_IP=false`: the card
+ * is hidden then (IPs stored earlier only expire with the retention).
+ */
+export async function loadSourceIps(range: Range, host?: string) {
+  await requireAccess();
+  if (!getEnv().STORE_CLIENT_IP) return null;
+  return loadSourceIpMetrics(getDb(), { range, host, limit: host ? 10 : 5 });
+}
+
+/**
+ * With `STORE_CLIENT_IP=false` an `ip` filter (e.g. from an old URL) is
+ * ignored and `storeClientIp` tells the page to hide the IP column and field.
+ */
 export async function loadLogEntries(query: LogQuery) {
   await requireAccess();
   const db = getDb();
-  return { entries: recentEntries(db, query), hosts: knownHosts(db) };
+  const storeClientIp = getEnv().STORE_CLIENT_IP;
+  const effective = storeClientIp ? query : { ...query, ip: undefined };
+  return {
+    entries: recentEntries(db, effective),
+    hosts: knownHosts(db),
+    storeClientIp,
+  };
 }
 
 /** In-memory state of the reader plus the persisted cursor counters. */
@@ -90,6 +112,7 @@ export async function loadIngestionStatus() {
   return {
     path,
     managedDir: env.CADDY_MANAGED_DIR,
+    storeClientIp: env.STORE_CLIENT_IP,
     runtime: ingestionStatus(),
     cursor,
   };

@@ -5,6 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 /* Design "Schaltplan": `schematic:` applies below <html data-design="schematic">. */
 @custom-variant schematic (&:where([data-design="schematic"], [data-design="schematic"] *));
+/* Installed app window: `standalone:` is on when there is no browser chrome. */
+@custom-variant standalone (@media (display-mode: standalone));
 
 @theme inline {
   --font-heading: var(--font-display);
@@ -414,6 +416,31 @@ html[data-design="schematic"].dark {
   /* Recessed track for segmented controls and inputs. */
   .surface-pressed {
     @apply rounded-full bg-stone shadow-pressed schematic:rounded-lg schematic:shadow-none;
+  }
+  /* Horizontal insets of the page and the top bar. In a standalone window the
+     viewport runs under the notch and the rounded corners (`viewport-fit:
+     cover`), so landscape paddings grow to the safe area instead of clipping. */
+  .page-inset {
+    padding-inline: max(1rem, env(safe-area-inset-left))
+      max(1rem, env(safe-area-inset-right));
+  }
+  .frame-inset {
+    padding-inline: max(0.75rem, env(safe-area-inset-left))
+      max(0.75rem, env(safe-area-inset-right));
+  }
+  .nav-inset {
+    inset-inline: max(0.75rem, env(safe-area-inset-left))
+      max(0.75rem, env(safe-area-inset-right));
+  }
+  @media (width >= 48rem) {
+    .page-inset {
+      padding-inline: max(1.5rem, env(safe-area-inset-left))
+        max(1.5rem, env(safe-area-inset-right));
+    }
+    .frame-inset {
+      padding-inline: max(1.5rem, env(safe-area-inset-left))
+        max(1.5rem, env(safe-area-inset-right));
+    }
   }
   /* Native select/textarea in the input style: a soft recess. */
   .field {

@@ -1,8 +1,10 @@
 /*
  * One line of Caddy's JSON access log → the stored fields (ARCHITECTURE.md
- * 6.4). Everything else in the line (client IP, query string, headers, user
- * agent, TLS details) is never read into the result.
+ * 6.4). Everything else in the line (query string, headers, user agent, TLS
+ * details) is never read into the result.
  */
+
+import { isIPv4, isIPv6 } from "@/modules/caddy/ip-address";
 
 export interface AccessLogEntry {
   /** Epoch milliseconds (UTC). */
@@ -19,6 +21,12 @@ export interface AccessLogEntry {
    * "" when the field was empty (no upstream reached, e.g. all down).
    */
   upstream: string | null;
+  /**
+   * Source IP of the request: `request.client_ip` (Caddy ≥ 2.7, honours
+   * `trusted_proxies`), otherwise `request.remote_ip`. Null when neither is a
+   * valid IPv4/IPv6 address.
+   */
+  clientIp: string | null;
 }
 
 const MAX_PATH_LENGTH = 2048;
@@ -26,8 +34,16 @@ const MAX_HOST_LENGTH = 253;
 /** Host (IPv6 in brackets) and port, as Caddy formats a dial address. */
 const UPSTREAM = /^(?:\[[0-9a-f:.]+\]|[a-z0-9._-]{1,253}):[0-9]{1,5}$/;
 
+export interface ParseOptions {
+  /** False drops the source IP (`STORE_CLIENT_IP=false`); default true. */
+  storeClientIp?: boolean;
+}
+
 /** `null` for anything that is not a well-formed access log entry. */
-export function parseAccessLogLine(line: string): AccessLogEntry | null {
+export function parseAccessLogLine(
+  line: string,
+  { storeClientIp = true }: ParseOptions = {},
+): AccessLogEntry | null {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -70,7 +86,18 @@ export function parseAccessLogLine(line: string): AccessLogEntry | null {
       typeof duration === "number" && duration >= 0 ? duration * 1000 : 0,
     bytes: typeof size === "number" && size >= 0 ? Math.round(size) : 0,
     upstream: "upstream" in value ? upstreamOf(value.upstream) : null,
+    clientIp: storeClientIp
+      ? (ipOf(request.client_ip) ?? ipOf(request.remote_ip))
+      : null,
   };
+}
+
+/** A plain IPv4 or IPv6 address (lower case, no brackets or port), else null. */
+function ipOf(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  let ip = value.trim().toLowerCase();
+  if (ip.startsWith("[") && ip.endsWith("]")) ip = ip.slice(1, -1);
+  return isIPv4(ip) || isIPv6(ip) ? ip : null;
 }
 
 /** Lower case, without port and IPv6 brackets. */

@@ -1,7 +1,10 @@
-import { Settings, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 import { DesignSection } from "@/components/design/design-section";
-import { EmptyState } from "@/components/empty-state";
+import { AppearanceSection } from "@/components/preferences/appearance";
+import { InstallAppSection } from "@/components/preferences/install-app";
+import { LanguageSection } from "@/components/preferences/language";
+import { LogoutSection } from "@/components/preferences/logout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getI18n } from "@/i18n/server";
 import { requireAccess } from "@/server/auth/session";
@@ -22,12 +25,11 @@ export default async function SettingsPage() {
       ) : null}
       <CaddyStatusCard />
       <IngestionCard />
+      <AppearanceSection />
       <DesignSection />
-      <EmptyState
-        icon={Settings}
-        title={t.settings.moreTitle}
-        description={t.settings.moreText}
-      />
+      <LanguageSection />
+      <InstallAppSection />
+      {access.mode === "session" ? <LogoutSection /> : null}
     </div>
   );
 }

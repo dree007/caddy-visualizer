@@ -13,7 +13,7 @@ export const ROLLUP_RETENTION_MS = 396 * 24 * 3600_000;
 
 /**
  * Requests from Caddy's access log, reduced to the fields of ARCHITECTURE.md
- * 6.4: no client IP, query string, headers or user agent. Kept 14 days.
+ * 6.4: source IP, but no query string, headers or user agent. Kept 14 days.
  */
 export const accessLogEntries = sqliteTable(
   "access_log_entries",
@@ -35,6 +35,12 @@ export const accessLogEntries = sqliteTable(
      * upstream (all unavailable, or rejected before proxying).
      */
     upstream: text("upstream"),
+    /**
+     * Source IP (`client_ip`, else `remote_ip`), IPv4 or IPv6 without
+     * brackets. Null when the line had none, and for rows stored before the
+     * column existed.
+     */
+    clientIp: text("client_ip"),
   },
   (table) => [
     index("access_log_entries_ts_idx").on(table.ts),

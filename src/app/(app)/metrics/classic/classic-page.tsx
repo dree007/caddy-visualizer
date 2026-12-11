@@ -5,6 +5,7 @@ import { chartBuckets } from "@/components/classic/metrics/buckets";
 import { HostsTable } from "@/components/classic/metrics/hosts-table";
 import { MetricsFilters } from "@/components/classic/metrics/metrics-filters";
 import { RequestsChart } from "@/components/classic/metrics/requests-chart";
+import { SourceIps } from "@/components/metrics/source-ips";
 import { StatTiles } from "@/components/classic/metrics/stat-tiles";
 import { StatusCodes } from "@/components/classic/metrics/status-codes";
 import { UpstreamDistribution } from "@/components/classic/metrics/upstream-distribution";
@@ -13,6 +14,7 @@ import { normalizeHost } from "@/modules/access-log/parser";
 import { RANGES } from "@/modules/access-log/queries";
 import {
   loadTrafficMetrics,
+  loadSourceIps,
   loadUpstreamDistribution,
 } from "@/server/access-log/queries";
 
@@ -23,12 +25,14 @@ export default async function MetricsPage({
   const range = RANGES.find((r) => r === params.range) ?? "24h";
   const host =
     typeof params.host === "string" ? normalizeHost(params.host) : null;
-  const [{ metrics, hosts }, { locale, t }, distribution] = await Promise.all([
-    loadTrafficMetrics(range, host ?? undefined),
-    getI18n(),
-    // Per upstream only for one host: shares across hosts mean nothing.
-    host ? loadUpstreamDistribution(range, host) : null,
-  ]);
+  const [{ metrics, hosts }, { locale, t }, distribution, sourceIps] =
+    await Promise.all([
+      loadTrafficMetrics(range, host ?? undefined),
+      getI18n(),
+      // Per upstream only for one host: shares across hosts mean nothing.
+      host ? loadUpstreamDistribution(range, host) : null,
+      loadSourceIps(range, host ?? undefined),
+    ]);
 
   const buckets = chartBuckets(metrics, locale, t);
 
@@ -64,6 +68,9 @@ export default async function MetricsPage({
             previous={metrics.previous.hosts}
             range={range}
           />
+          {sourceIps ? (
+            <SourceIps metrics={sourceIps} maxHosts={10} headingLevel={3} />
+          ) : null}
         </>
       )}
     </div>

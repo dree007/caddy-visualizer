@@ -1,16 +1,15 @@
 "use client";
 
 import { Palette } from "lucide-react";
-import { RadioGroup } from "radix-ui";
 
 import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
+import { ChoiceGroup } from "@/components/preferences/choice-group";
 import { useI18n } from "@/i18n/client";
 import { DESIGNS, type Design } from "@/design";
-import { cn } from "@/lib/utils";
 
 import { useDesign } from "./design-provider";
 
@@ -54,28 +53,11 @@ export function DesignSwitcher({ labelledBy }: { labelledBy: string }) {
   const { design, setDesign } = useDesign();
   const texts = useDesignTexts();
   return (
-    <RadioGroup.Root
+    <ChoiceGroup
       value={design}
       onValueChange={setDesign}
-      aria-labelledby={labelledBy}
-      className="grid gap-3 sm:grid-cols-2"
-    >
-      {DESIGNS.map((option) => (
-        <RadioGroup.Item
-          key={option}
-          value={option}
-          className={cn(
-            "flex min-h-11 flex-col items-start gap-0.5 rounded-xl border border-border bg-card p-4 text-left outline-none",
-            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-            "data-[state=checked]:border-violet data-[state=checked]:ring-1 data-[state=checked]:ring-violet",
-          )}
-        >
-          <span className="font-semibold">{texts[option].label}</span>
-          <span className="text-sm text-muted-foreground">
-            {texts[option].hint}
-          </span>
-        </RadioGroup.Item>
-      ))}
-    </RadioGroup.Root>
+      labelledBy={labelledBy}
+      options={DESIGNS.map((option) => ({ value: option, ...texts[option] }))}
+    />
   );
 }

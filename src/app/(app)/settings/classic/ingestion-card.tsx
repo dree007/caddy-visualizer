@@ -6,7 +6,7 @@ import { formatCount, formatDateTime } from "@/lib/format";
 import { loadIngestionStatus } from "@/server/access-log/queries";
 
 export async function IngestionCard() {
-  const [{ path, managedDir, runtime, cursor }, { locale, t }] =
+  const [{ path, managedDir, storeClientIp, runtime, cursor }, { locale, t }] =
     await Promise.all([loadIngestionStatus(), getI18n()]);
   const g = t.settings.ingestion;
   const state = runtime?.state ?? "idle";
@@ -59,7 +59,18 @@ export async function IngestionCard() {
             <dd className="tabular-nums">{formatCount(cursor.gaps, locale)}</dd>
           </>
         ) : null}
+        {storeClientIp ? null : (
+          <>
+            <dt className="text-muted-foreground">{g.clientIp}</dt>
+            <dd>{g.clientIpDisabled}</dd>
+          </>
+        )}
       </dl>
+      {storeClientIp ? null : (
+        <p className="text-sm text-muted-foreground">
+          {g.clientIpDisabledHelp}
+        </p>
+      )}
       {state === "missing" ? (
         <p className="text-sm text-muted-foreground">{g.missingHelp}</p>
       ) : null}

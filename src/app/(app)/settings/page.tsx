@@ -2,6 +2,10 @@ import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 
 import { DesignSection } from "@/components/design/design-section";
+import { AppearanceSection } from "@/components/preferences/appearance";
+import { InstallAppSection } from "@/components/preferences/install-app";
+import { LanguageSection } from "@/components/preferences/language";
+import { LogoutSection } from "@/components/preferences/logout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getI18n } from "@/i18n/server";
 import { requireAccess } from "@/server/auth/session";
@@ -29,18 +33,11 @@ async function SchematicSettingsPage() {
       ) : null}
       <CaddyStatusCard />
       <IngestionCard />
+      <AppearanceSection />
       <DesignSection />
-      <section
-        aria-labelledby="more-settings"
-        className="surface-band flex flex-col gap-1 p-5 md:p-7"
-      >
-        <h2 id="more-settings" className="heading">
-          {t.settings.moreTitle}
-        </h2>
-        <p className="max-w-prose text-sm text-muted-foreground">
-          {t.settings.moreText}
-        </p>
-      </section>
+      <LanguageSection />
+      <InstallAppSection />
+      {access.mode === "session" ? <LogoutSection /> : null}
     </div>
   );
 }

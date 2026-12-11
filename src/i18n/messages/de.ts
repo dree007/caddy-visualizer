@@ -7,6 +7,7 @@ const plural = (n: number, one: string, many: string) =>
 export const de: Messages = {
   app: {
     name: "Caddy Visualizer",
+    shortName: "Caddy",
     description: "Verwaltung und Beobachtung eines Caddy-Servers",
     brandHome: "Caddy Visualizer – Dashboard",
   },
@@ -40,7 +41,8 @@ export const de: Messages = {
     settings: {
       label: "Settings",
       short: "Settings",
-      intro: "Verbindung zu Caddy und Einlesen der Logs.",
+      intro:
+        "Verbindung zu Caddy, Einlesen der Logs und persönliche Einstellungen.",
     },
   },
   account: {
@@ -54,6 +56,10 @@ export const de: Messages = {
     design: "Design",
     logout: "Abmelden",
     settings: "Darstellung und Sprache",
+    install: "Als App installieren",
+    installIos: "In Safari: Teilen, dann „Zum Home-Bildschirm“.",
+    installManual:
+      "Im Browsermenü „App installieren“ wählen; in Safari: Datei → „Zum Dock hinzufügen“.",
   },
   languages: { en: "English", de: "Deutsch" },
   common: {
@@ -338,6 +344,22 @@ export const de: Messages = {
       seriesLabel: (name: string, total: string) =>
         `${name}: ${total} Anfragen im Verlauf`,
     },
+    sourceIps: {
+      heading: "Top-Quell-IPs",
+      intro:
+        "Welche Adressen die meisten Anfragen an jeden Host geschickt haben, gemessen aus Caddys Access-Log.",
+      window: (from: string, to: string) => `Gemessen ${from} – ${to}`,
+      clipped: "Quell-IPs werden 14 Tage aufbewahrt.",
+      empty: "Keine Anfragen in diesem Zeitraum.",
+      ip: "Quell-IP",
+      requests: "Anfragen",
+      share: "Anteil am Host",
+      hostRequests: (n: string) => `${n} Anfragen`,
+      unknown: "Unbekannt (nicht geloggt)",
+      showLogs: (ip: string, host: string) => `Logs von ${ip} für ${host}`,
+      moreHosts: (n: number) =>
+        `${n} ${n === 1 ? "weiterer Host" : "weitere Hosts"}: im Host-Filter auswählen.`,
+    },
     hosts: {
       heading: "Hosts",
       empty: "Keine Requests im Zeitraum.",
@@ -353,8 +375,15 @@ export const de: Messages = {
     filter: "Logs filtern",
     host: "Host",
     status: "Status",
+    code: "Code",
+    codePlaceholder: "z. B. 404",
     all: "Alle",
     pathContains: "Pfad enthält",
+    sourceIp: "Quell-IP",
+    sourceIpPlaceholder: "z. B. 192.168.",
+    sourceIpHint:
+      "Eine vollständige Adresse findet genau diese, ein Teil (z. B. 192.168.) alle Adressen, die ihn enthalten.",
+    sourceIpUnknown: "unbekannt",
     apply: "Filtern",
     reset: "Zurücksetzen",
     noMatchTitle: "Keine passenden Einträge",
@@ -373,6 +402,14 @@ export const de: Messages = {
     title: "Settings",
     proxyAuth:
       "Authentifizierung wird durch einen externen Reverse Proxy übernommen.",
+    appearance: {
+      heading: "Darstellung",
+      description:
+        "Hell, dunkel oder wie dein System. Die Wahl gilt in beiden Designs.",
+      systemHint: "Wie dein Betriebssystem.",
+      lightHint: "Helle Flächen, dunkle Schrift.",
+      darkHint: "Dunkle Flächen, helle Schrift.",
+    },
     design: {
       heading: "Design",
       description:
@@ -382,9 +419,20 @@ export const de: Messages = {
       schematic: "Schaltplan",
       schematicHint: "Kühles Grau-Weiß, Navy und Petrol, wie ein Schaltplan.",
     },
-    moreTitle: "Weitere Einstellungen folgen",
-    moreText:
-      "Konto und Aufbewahrungsfristen werden hier konfiguriert. Darstellung, Sprache und Abmelden findest du im Kontomenü.",
+    language: {
+      heading: "Sprache",
+      description:
+        "Sprache der Oberfläche. Uhrzeiten und Zahlen folgen der Sprache.",
+    },
+    install: {
+      heading: "Installation",
+      description:
+        "Installiere Caddy Visualizer auf diesem Gerät. Die App läuft dann ohne Adress- und Browserleisten.",
+    },
+    session: {
+      heading: "Sitzung",
+      description: "Beendet die Anmeldung in diesem Browser.",
+    },
     caddy: {
       heading: "Caddy-Verbindung",
       connection: "Verbindung",
@@ -418,6 +466,10 @@ export const de: Messages = {
         "Die Datei ist für den Manager (UID 1000) nicht lesbar, meist weil Caddy sie angelegt hat, bevor „mode 644“ in der Caddyfile stand. Einmal ausführen:",
       lockUnavailableHelp:
         "Der Manager (UID 1000) kann seine Lock-Datei im verwalteten Verzeichnis nicht anlegen, meist weil das Verzeichnis fehlt (README, Abschnitt „Prepare Caddy“) oder root gehört. Bis dahin liest er weder das Access Log ein noch wendet er Änderungen an. Einmal ausführen; die Änderung greift nach wenigen Sekunden:",
+      clientIp: "Quell-IPs",
+      clientIpDisabled: "werden nicht gespeichert",
+      clientIpDisabledHelp:
+        "Die Speicherung der Quell-IPs ist deaktiviert (STORE_CLIENT_IP=false). Neue Einträge werden ohne IP gespeichert. Bereits gespeicherte IPs werden nicht gelöscht, sie laufen mit den Log-Einträgen nach 14 Tagen aus.",
     },
   },
   config: {

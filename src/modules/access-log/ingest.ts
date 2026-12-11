@@ -38,6 +38,17 @@ export interface IngestResult {
   gap: boolean;
 }
 
+export interface IngestOptions {
+  /** Store each entry's source IP (`STORE_CLIENT_IP`); default true. */
+  storeClientIp?: boolean;
+}
+
+/** Per-run state: remaining byte budget and parse options. */
+interface RunContext {
+  bytes: number;
+  storeClientIp: boolean;
+}
+
 interface FileIdentity {
   dev: number;
   ino: number;
@@ -48,6 +59,7 @@ export async function ingestOnce(
   db: Db,
   path: string,
   now: Date = new Date(),
+  { storeClientIp = true }: IngestOptions = {},
 ): Promise<IngestResult> {
   const result: IngestResult = {
     state: "ok",
@@ -70,7 +82,7 @@ export async function ingestOnce(
     ino: current.ino,
     fingerprint: await fingerprintOf(path),
   };
-  const budget = { bytes: MAX_BYTES_PER_RUN };
+  const budget: RunContext = { bytes: MAX_BYTES_PER_RUN, storeClientIp };
   const cursor = db
     .select()
     .from(ingestionCursors)
@@ -162,7 +174,7 @@ async function readFrom(
   offset: number,
   now: Date,
   result: IngestResult,
-  budget: { bytes: number },
+  budget: RunContext,
 ): Promise<boolean> {
   const handle = await open(file, "r");
   try {
@@ -181,6 +193,7 @@ async function readFrom(
         lines,
         now,
         result,
+        budget.storeClientIp,
       );
       lines = [];
       consumed = 0;
@@ -224,6 +237,7 @@ function commitBatch(
   lines: string[],
   now: Date,
   result: IngestResult,
+  storeClientIp: boolean,
 ): number {
   const entryCutoff = now.getTime() - ENTRY_RETENTION_MS;
   const rollupCutoff = now.getTime() - ROLLUP_RETENTION_MS;
@@ -231,7 +245,7 @@ function commitBatch(
   let skipped = 0;
   for (const line of lines) {
     if (line.trim() === "") continue;
-    const entry = parseAccessLogLine(line);
+    const entry = parseAccessLogLine(line, { storeClientIp });
     if (entry) entries.push(entry);
     else skipped++;
   }

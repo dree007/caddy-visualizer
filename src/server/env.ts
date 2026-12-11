@@ -100,6 +100,18 @@ const envSchema = z.object({
   /** Caddy's JSON access log (read-only); source of metrics and logs. */
   CADDY_ACCESS_LOG_FILE: caddyPath("/config/logs/access.log"),
   /**
+   * Store the source IP of each request with its log entry (14-day
+   * retention). `false` stores none; IPs already stored are not deleted but
+   * expire with the retention.
+   */
+  STORE_CLIENT_IP: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
+  ),
+  /**
    * Domains whose host names may resolve to private addresses (split DNS,
    * internal-only sites) for the certificate checks, e.g. `home.example.com,lan`.
    * A domain also covers its subdomains. Loopback and link-local stay blocked.

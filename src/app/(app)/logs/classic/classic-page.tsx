@@ -6,7 +6,11 @@ import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
 import { formatBytes, formatLogTime, formatMs } from "@/lib/format";
 import { normalizeHost } from "@/modules/access-log/parser";
-import { STATUS_CLASSES, type StatusClass } from "@/modules/access-log/queries";
+import {
+  parseStatusCode,
+  STATUS_CLASSES,
+  type StatusClass,
+} from "@/modules/access-log/queries";
 import { loadLogEntries } from "@/server/access-log/queries";
 
 const PAGE_SIZE = 100;
@@ -25,23 +29,33 @@ export default async function LogsPage({ searchParams }: PageProps<"/logs">) {
   const host =
     typeof params.host === "string" ? normalizeHost(params.host) : null;
   const statusClass = STATUS_CLASSES.find((c) => c === params.status);
+  const code = parseStatusCode(params.code);
   const path = typeof params.path === "string" ? params.path.slice(0, 200) : "";
+  const ipParam =
+    typeof params.ip === "string" ? params.ip.trim().slice(0, 64) : "";
   const before = Number(params.before);
-  const { entries, hosts } = await loadLogEntries({
+  const { entries, hosts, storeClientIp } = await loadLogEntries({
     host: host ?? undefined,
     statusClass,
+    status: code ?? undefined,
     path: path || undefined,
+    ip: ipParam || undefined,
     beforeId: Number.isInteger(before) && before > 0 ? before : undefined,
     limit: PAGE_SIZE,
   });
+  // STORE_CLIENT_IP=false: no IP column or field; an `ip` URL param is ignored.
+  const showIp = storeClientIp !== false;
+  const ip = showIp ? ipParam : "";
 
-  const filtered = Boolean(host || statusClass || path);
+  const filtered = Boolean(host || statusClass || code !== null || path || ip);
   const older =
     entries.length === PAGE_SIZE
       ? {
           ...(host ? { host } : {}),
           ...(statusClass ? { status: statusClass } : {}),
+          ...(code !== null ? { code: String(code) } : {}),
           ...(path ? { path } : {}),
+          ...(ip ? { ip } : {}),
           before: String(entries.at(-1)!.id),
         }
       : null;
@@ -83,6 +97,20 @@ export default async function LogsPage({ searchParams }: PageProps<"/logs">) {
             ))}
           </select>
         </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted-foreground">{l.code}</span>
+          <input
+            type="number"
+            name="code"
+            inputMode="numeric"
+            min={100}
+            max={599}
+            step={1}
+            placeholder={l.codePlaceholder}
+            defaultValue={code ?? ""}
+            className="field h-11 w-24 px-3 md:h-10"
+          />
+        </label>
         <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm">
           <span className="text-muted-foreground">{l.pathContains}</span>
           <input
@@ -94,6 +122,22 @@ export default async function LogsPage({ searchParams }: PageProps<"/logs">) {
             className="field h-11 px-3.5 md:h-10"
           />
         </label>
+        {showIp ? (
+          <label className="flex min-w-40 flex-1 flex-col gap-1 text-sm sm:max-w-64">
+            <span className="text-muted-foreground">{l.sourceIp}</span>
+            <input
+              name="ip"
+              defaultValue={ip}
+              placeholder={l.sourceIpPlaceholder}
+              title={l.sourceIpHint}
+              inputMode="text"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              className="field mono h-11 px-3.5 md:h-10"
+            />
+          </label>
+        ) : null}
         <Button type="submit" variant="outline" className="h-11 md:h-9">
           {l.apply}
         </Button>
@@ -115,11 +159,14 @@ export default async function LogsPage({ searchParams }: PageProps<"/logs">) {
         />
       ) : (
         <div className="surface overflow-x-auto">
-          <table className="w-full min-w-[44rem] text-left text-sm">
+          <table className="w-full min-w-[54rem] text-left text-sm">
             <thead className="text-muted-foreground">
               <tr>
                 <th className="px-4 py-2 font-normal">{l.time}</th>
                 <th className="px-4 py-2 font-normal">{l.host}</th>
+                {showIp ? (
+                  <th className="px-4 py-2 font-normal">{l.sourceIp}</th>
+                ) : null}
                 <th className="px-4 py-2 font-normal">{l.request}</th>
                 <th className="px-4 py-2 text-right font-normal">{l.status}</th>
                 <th className="px-4 py-2 text-right font-normal">
@@ -142,6 +189,11 @@ export default async function LogsPage({ searchParams }: PageProps<"/logs">) {
                     <td className="px-4 py-2 [overflow-wrap:anywhere]">
                       {entry.host}
                     </td>
+                    {showIp ? (
+                      <td className="px-4 py-2 font-mono text-xs [overflow-wrap:anywhere] text-muted-foreground">
+                        {entry.clientIp ?? l.sourceIpUnknown}
+                      </td>
+                    ) : null}
                     <td className="px-4 py-2 font-mono text-xs [overflow-wrap:anywhere]">
                       <span className="text-muted-foreground">
                         {entry.method}

@@ -50,8 +50,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: t.app.name, template: `%s · ${t.app.name}` },
     description: t.app.description,
+    applicationName: t.app.name,
     // Admin UI: never index.
     robots: { index: false, follow: false },
+    // Launch from the home screen as a standalone window: iOS needs this meta
+    // (Android reads `display` from the manifest). The status bar stays opaque —
+    // a translucent one would put white text on the light paper.
+    appleWebApp: {
+      capable: true,
+      title: t.app.name,
+      statusBarStyle: "default",
+    },
+    // Site titles, IPs and log lines are plain text, never phone numbers.
+    formatDetection: { telephone: false, email: false, address: false },
+    // iOS before 17.4 only knows the Apple-prefixed spelling of `capable`.
+    other: { "apple-mobile-web-app-capable": "yes" },
   };
 }
 

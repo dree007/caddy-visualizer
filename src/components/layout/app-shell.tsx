@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import logo from "@/assets/logo.png";
+import { InstallPromptProvider } from "@/components/preferences/install-app";
 import { getI18n } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 
@@ -28,28 +29,30 @@ export function AppShell({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh">
-      <header className="sticky top-0 z-30 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-6 schematic:border-b schematic:border-border schematic:bg-card schematic:pb-3">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 rounded-full bg-card/85 pr-2 pl-3 shadow-soft-md backdrop-blur-md md:pl-4 schematic:rounded-none schematic:bg-transparent schematic:shadow-none schematic:backdrop-blur-none schematic:md:gap-8">
-          <Brand instanceLabel={instanceLabel} />
-          <TopNav className="mx-auto hidden md:flex schematic:mx-0 schematic:-mb-3 schematic:self-stretch schematic:md:flex-1" />
-          <div className="ml-auto md:ml-0">
-            <AccountMenu username={username} />
+    <InstallPromptProvider>
+      <div className="min-h-dvh">
+        <header className="frame-inset sticky top-0 z-30 pt-[calc(env(safe-area-inset-top)+0.75rem)] schematic:border-b schematic:border-border schematic:bg-card schematic:pb-3">
+          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 rounded-full bg-card/85 pr-2 pl-3 shadow-soft-md backdrop-blur-md md:pl-4 schematic:rounded-none schematic:bg-transparent schematic:shadow-none schematic:backdrop-blur-none schematic:md:gap-8">
+            <Brand instanceLabel={instanceLabel} />
+            <TopNav className="mx-auto hidden md:flex schematic:mx-0 schematic:-mb-3 schematic:self-stretch schematic:md:flex-1" />
+            <div className="ml-auto md:ml-0">
+              <AccountMenu username={username} />
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Bottom padding keeps content clear of the floating tab bar on phones. */}
-      <main
-        id="main"
-        className="mx-auto w-full max-w-6xl px-4 pt-8 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pt-12 md:pb-16 schematic:md:pt-8"
-      >
-        <PageHeader />
-        {children}
-      </main>
+        {/* Bottom padding keeps content clear of the floating tab bar on phones. */}
+        <main
+          id="main"
+          className="page-inset mx-auto w-full max-w-6xl pt-8 pb-[calc(7rem+env(safe-area-inset-bottom))] md:pt-12 md:pb-16 schematic:md:pt-8"
+        >
+          <PageHeader />
+          {children}
+        </main>
 
-      <BottomNav className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 md:hidden" />
-    </div>
+        <BottomNav className="nav-inset fixed bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 md:hidden" />
+      </div>
+    </InstallPromptProvider>
   );
 }
 

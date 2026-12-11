@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   );
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-4 pt-[calc(env(safe-area-inset-top)+2rem)] pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+    <main className="page-inset flex min-h-dvh flex-col items-center justify-center pt-[calc(env(safe-area-inset-top)+2rem)] pb-[calc(env(safe-area-inset-bottom)+2rem)]">
       <div className="w-full max-w-md">
         <div className="mb-10 flex flex-col items-center text-center">
           <BrandMark className="size-16" />

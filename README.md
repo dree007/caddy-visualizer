@@ -39,7 +39,10 @@ Optional "Schematic" design, switched with the design toggle in Settings or the 
 - **Dashboard**: all sites Caddy currently runs, from the form or the Caddyfile.
 - **Metrics and logs**: requests, status codes, traffic and response times from Caddy's access
   log, with trends against the previous period. For load-balanced sites: measured requests per
-  upstream and Caddy's health view. No IP addresses or query strings are stored.
+  upstream and Caddy's health view. Logs show and search the source IP of each request, metrics
+  the top source IPs per host; source IPs are kept 14 days, query strings are never stored.
+  `STORE_CLIENT_IP=false` in `.env` turns storing source IPs off (IP column, filter and top-IPs
+  card disappear); IPs stored before are not deleted but expire after 14 days.
 - **Certificates**: status and expiry of the TLS certificate of every HTTPS site, with warnings
   before it expires.
 - **Built-in login** with a single admin account, or login handled by your reverse proxy

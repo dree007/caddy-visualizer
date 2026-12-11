@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingsSection } from "@/components/preferences/settings-section";
 import { useI18n } from "@/i18n/client";
 
 import { DesignSwitcher } from "./design-switcher";
@@ -8,19 +9,12 @@ import { DesignSwitcher } from "./design-switcher";
 export function DesignSection() {
   const { t } = useI18n();
   return (
-    <section
-      aria-labelledby="design-heading"
-      className="surface flex flex-col gap-4 p-5 md:p-7"
+    <SettingsSection
+      id="design"
+      title={t.settings.design.heading}
+      description={t.settings.design.description}
     >
-      <div className="flex flex-col gap-1">
-        <h2 id="design-heading" className="heading">
-          {t.settings.design.heading}
-        </h2>
-        <p className="max-w-prose text-sm text-muted-foreground">
-          {t.settings.design.description}
-        </p>
-      </div>
       <DesignSwitcher labelledBy="design-heading" />
-    </section>
+    </SettingsSection>
   );
 }
