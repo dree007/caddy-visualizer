@@ -8,7 +8,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CertificateSummaryTiles } from "@/components/certificates/certificate-summary";
+import { DashboardRangeTabs } from "@/components/dashboard/range-tabs";
 import { EmptyState } from "@/components/empty-state";
+import { NavigationPending } from "@/components/loading/navigation-pending";
 import { chartBuckets } from "@/components/metrics/buckets";
 import { EventList, buildEvents } from "@/components/dashboard/events";
 import { HostStatusTable } from "@/components/dashboard/host-status-table";
@@ -88,7 +90,7 @@ async function SchematicDashboardPage({
     traffic.hosts.length > 0 && traffic.metrics.totals.requests > 0;
 
   return (
-    <div className="flex flex-col gap-7">
+    <NavigationPending label={t.dashboard.loading} className="gap-7">
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <div className="min-w-0 flex-[1_1_420px]">
           <h2 className="display">{d.headline}</h2>
@@ -99,21 +101,7 @@ async function SchematicDashboardPage({
               : ""}
           </p>
         </div>
-        <nav
-          aria-label={t.metrics.range}
-          className="surface-pressed flex gap-1 p-1"
-        >
-          {RANGES.map((r) => (
-            <Link
-              key={r}
-              href={{ pathname: "/dashboard", query: { range: r } }}
-              aria-current={r === range ? "page" : undefined}
-              className="inline-flex min-h-10 items-center rounded-md px-3.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:text-foreground md:min-h-8"
-            >
-              {t.metrics.ranges[r]}
-            </Link>
-          ))}
-        </nav>
+        <DashboardRangeTabs range={range} />
       </div>
 
       {hasTraffic ? (
@@ -257,7 +245,7 @@ async function SchematicDashboardPage({
           </Alert>
         )}
       </section>
-    </div>
+    </NavigationPending>
   );
 }
 

@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 
-import { getI18n } from "@/i18n/server";
+import { useI18n } from "@/i18n/client";
 import { formatCount, formatDateTime, formatPercent } from "@/lib/format";
 import type { SourceIpMetrics } from "@/modules/access-log/queries";
 
@@ -9,7 +11,7 @@ import type { SourceIpMetrics } from "@/modules/access-log/queries";
  * entries. Each address links to its requests in the logs. Shared by both
  * designs; only the heading level differs.
  */
-export async function SourceIps({
+export function SourceIps({
   metrics,
   maxHosts,
   headingLevel = 2,
@@ -19,7 +21,7 @@ export async function SourceIps({
   maxHosts: number;
   headingLevel?: 2 | 3;
 }) {
-  const { locale, t } = await getI18n();
+  const { locale, t } = useI18n();
   const s = t.metrics.sourceIps;
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const hosts = metrics.hosts.slice(0, maxHosts);

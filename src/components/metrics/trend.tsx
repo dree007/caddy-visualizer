@@ -65,7 +65,9 @@ export function TrendBadge({
   return (
     <span
       title={period}
-      className={`inline-flex items-center gap-0.5 text-xs font-medium whitespace-nowrap tabular-nums ${TONES[tone]}`}
+      // `relative` keeps the absolutely positioned screen-reader period inside
+      // table scroll containers; otherwise it escapes and widens the page.
+      className={`relative inline-flex items-center gap-0.5 text-xs font-medium whitespace-nowrap tabular-nums ${TONES[tone]}`}
     >
       <Icon aria-hidden className="size-3.5" strokeWidth={2} />
       {text}

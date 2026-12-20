@@ -1,6 +1,8 @@
+"use client";
+
 import { CircleCheck, CircleDashed, CircleMinus, CircleX } from "lucide-react";
 
-import { getI18n } from "@/i18n/server";
+import { useI18n } from "@/i18n/client";
 import {
   formatCount,
   formatDateTime,
@@ -26,12 +28,12 @@ const HEALTH_ICON = {
  * Measured requests per upstream of one load-balanced host, with Caddy's
  * current health view. Configured weights are shown as configuration only.
  */
-export async function UpstreamDistribution({
+export function UpstreamDistribution({
   distribution,
 }: {
   distribution: Distribution;
 }) {
-  const { locale, t } = await getI18n();
+  const { locale, t } = useI18n();
   const u = t.metrics.upstreams;
   const { metrics, configured, health } = distribution;
   const rows = distributionRows(

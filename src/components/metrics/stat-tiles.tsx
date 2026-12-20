@@ -1,4 +1,6 @@
-import { getI18n } from "@/i18n/server";
+"use client";
+
+import { useI18n } from "@/i18n/client";
 import {
   formatBytes,
   formatCount,
@@ -12,12 +14,12 @@ import { rateOf, type Trend, trendOf } from "@/modules/access-log/trends";
 import { type Polarity, TrendBadge } from "./trend";
 
 /** KPI row: the headline numbers of the selected range, each with its trend. */
-export async function StatTiles({
+export function StatTiles({
   metrics,
 }: {
   metrics: Pick<Metrics, "range" | "totals" | "previous">;
 }) {
-  const { locale, t } = await getI18n();
+  const { locale, t } = useI18n();
   const m = t.metrics.tiles;
   const { totals, range } = metrics;
   const before = metrics.previous.totals;

@@ -91,6 +91,10 @@ export const en = {
   },
   dashboard: {
     title: "Dashboard",
+    loading: "Loading dashboard …",
+    errorTitle: "The dashboard could not be loaded",
+    errorText:
+      "Loading the traffic data failed. Please try again. Details are in the server log.",
     sitesHeading: "Sites in Caddy",
     sitesLive: "Live from the running configuration",
     sitesCount: (n: number) =>
@@ -245,6 +249,10 @@ export const en = {
   },
   metrics: {
     title: "Metrics",
+    loading: "Loading metrics …",
+    errorTitle: "Metrics could not be loaded",
+    errorText:
+      "The metrics could not be loaded. Please try again. Details are in the server log.",
     range: "Time range",
     ranges: { "24h": "24 hours", "7d": "7 days", "30d": "30 days" },
     host: "Host",
@@ -369,6 +377,10 @@ export const en = {
   },
   logs: {
     title: "Logs",
+    loading: "Loading logs …",
+    errorTitle: "Logs could not be loaded",
+    errorText:
+      "The logs could not be loaded. Please try again. Details are in the server log.",
     filter: "Filter logs",
     host: "Host",
     status: "Status",
@@ -396,6 +408,10 @@ export const en = {
   },
   settings: {
     title: "Settings",
+    loading: "Loading settings …",
+    errorTitle: "Settings could not be loaded",
+    errorText:
+      "The settings could not be loaded. Please try again. Details are in the server log.",
     proxyAuth: "Authentication is managed by an external reverse proxy.",
     appearance: {
       heading: "Appearance",

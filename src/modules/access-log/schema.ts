@@ -67,6 +67,45 @@ export const trafficHourly = sqliteTable(
   ],
 );
 
+/**
+ * Hourly request counts per host and source IP, for the top-IP card. Kept as
+ * long as the single entries (14 days). An empty `clientIp` stands for
+ * requests logged without one.
+ */
+export const trafficIpHourly = sqliteTable(
+  "traffic_ip_hourly",
+  {
+    bucketStart: integer("bucket_start").notNull(),
+    host: text("host").notNull(),
+    clientIp: text("client_ip").notNull(),
+    requests: integer("requests").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.bucketStart, table.host, table.clientIp] }),
+  ],
+);
+
+/**
+ * Hourly requests per host and upstream, for the distribution card and the
+ * dashboard wiring. Only requests whose log line carried the `upstream` field;
+ * an empty `upstream` means Caddy chose none. Kept 14 days.
+ */
+export const trafficUpstreamHourly = sqliteTable(
+  "traffic_upstream_hourly",
+  {
+    bucketStart: integer("bucket_start").notNull(),
+    host: text("host").notNull(),
+    upstream: text("upstream").notNull(),
+    requests: integer("requests").notNull(),
+    /** Responses ≥ 500. */
+    errors: integer("errors").notNull(),
+    durationMsSum: real("duration_ms_sum").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.bucketStart, table.host, table.upstream] }),
+  ],
+);
+
 /** Read position per log file, committed together with the rows it produced. */
 export const ingestionCursors = sqliteTable("ingestion_cursors", {
   /** Path of the active log file, e.g. /config/logs/access.log. */

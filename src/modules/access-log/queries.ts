@@ -3,7 +3,13 @@ import { and, desc, eq, gte, lt, sql, type SQL } from "drizzle-orm";
 import { isIPv4, isIPv6 } from "@/modules/caddy/ip-address";
 import type { Db } from "@/server/db/client";
 
-import { accessLogEntries, ENTRY_RETENTION_MS, trafficHourly } from "./schema";
+import {
+  accessLogEntries,
+  ENTRY_RETENTION_MS,
+  trafficHourly,
+  trafficIpHourly,
+  trafficUpstreamHourly,
+} from "./schema";
 
 export const RANGES = ["24h", "7d", "30d"] as const;
 export type Range = (typeof RANGES)[number];
@@ -242,15 +248,22 @@ export function loadUpstreamMetrics(
     (_, i) => (all[i + 1]?.start ?? Infinity) > cutoff,
   );
   const from = Math.max(all[0]!.start, cutoff);
-  const rows = db.all<{
-    upstream: string;
-    hour: number;
-    requests: number;
-    errors: number;
-    duration: number;
-  }>(
-    sql`select ${accessLogEntries.upstream} as upstream, (${accessLogEntries.ts} / ${HOUR}) * ${HOUR} as hour, count(*) as requests, sum(${accessLogEntries.status} >= 500) as errors, sum(${accessLogEntries.durationMs}) as duration from ${accessLogEntries} where ${accessLogEntries.host} = ${host} and ${accessLogEntries.ts} >= ${from} and ${accessLogEntries.upstream} is not null group by upstream, hour`,
-  );
+  const rows = db
+    .select({
+      upstream: trafficUpstreamHourly.upstream,
+      hour: trafficUpstreamHourly.bucketStart,
+      requests: trafficUpstreamHourly.requests,
+      errors: trafficUpstreamHourly.errors,
+      duration: trafficUpstreamHourly.durationMsSum,
+    })
+    .from(trafficUpstreamHourly)
+    .where(
+      and(
+        eq(trafficUpstreamHourly.host, host),
+        gte(trafficUpstreamHourly.bucketStart, hourOf(from)),
+      ),
+    )
+    .all();
 
   const indexOf = bucketIndex(buckets, range);
   const upstreams = new Map<string, UpstreamRow & { duration: number }>();
@@ -326,16 +339,26 @@ export function loadHostUpstreamFlows(
     bucketsOf(range, now, timeZone)[0]!.start,
     now.getTime() - ENTRY_RETENTION_MS,
   );
+  const requests = sql<number>`sum(${trafficUpstreamHourly.requests})`;
+  const errors = sql<number>`sum(${trafficUpstreamHourly.errors})`;
+  const duration = sql<number>`sum(${trafficUpstreamHourly.durationMsSum})`;
   return db
-    .all<{
-      host: string;
-      upstream: string;
-      requests: number;
-      errors: number;
-      duration: number;
-    }>(
-      sql`select ${accessLogEntries.host} as host, ${accessLogEntries.upstream} as upstream, count(*) as requests, sum(${accessLogEntries.status} >= 500) as errors, sum(${accessLogEntries.durationMs}) as duration from ${accessLogEntries} where ${accessLogEntries.ts} >= ${from} and ${accessLogEntries.upstream} is not null and ${accessLogEntries.upstream} != '' group by host, upstream`,
+    .select({
+      host: trafficUpstreamHourly.host,
+      upstream: trafficUpstreamHourly.upstream,
+      requests,
+      errors,
+      duration,
+    })
+    .from(trafficUpstreamHourly)
+    .where(
+      and(
+        gte(trafficUpstreamHourly.bucketStart, hourOf(from)),
+        sql`${trafficUpstreamHourly.upstream} != ''`,
+      ),
     )
+    .groupBy(trafficUpstreamHourly.host, trafficUpstreamHourly.upstream)
+    .all()
     .map((row) => ({
       host: row.host,
       upstream: row.upstream,
@@ -481,13 +504,14 @@ export function loadSourceIpMetrics(
   const start = bucketsOf(range, now, timeZone)[0]!.start;
   const from = Math.max(start, now.getTime() - ENTRY_RETENTION_MS);
   const hostCondition = host
-    ? sql` and ${accessLogEntries.host} = ${host}`
+    ? sql` and ${trafficIpHourly.host} = ${host}`
     : sql``;
-  const rows = db.all<{ host: string; ip: string | null; requests: number }>(
-    sql`select host, ip, requests from (select ${accessLogEntries.host} as host, ${accessLogEntries.clientIp} as ip, count(*) as requests, row_number() over (partition by ${accessLogEntries.host}, ${accessLogEntries.clientIp} is null order by count(*) desc, ${accessLogEntries.clientIp}) as rank from ${accessLogEntries} where ${accessLogEntries.ts} >= ${from}${hostCondition} group by ${accessLogEntries.host}, ${accessLogEntries.clientIp}) where ip is null or rank <= ${limit}`,
+  const since = hourOf(from);
+  const rows = db.all<{ host: string; ip: string; requests: number }>(
+    sql`select host, ip, requests from (select ${trafficIpHourly.host} as host, ${trafficIpHourly.clientIp} as ip, sum(${trafficIpHourly.requests}) as requests, row_number() over (partition by ${trafficIpHourly.host}, ${trafficIpHourly.clientIp} = '' order by sum(${trafficIpHourly.requests}) desc, ${trafficIpHourly.clientIp}) as rank from ${trafficIpHourly} where ${trafficIpHourly.bucketStart} >= ${since}${hostCondition} group by ${trafficIpHourly.host}, ${trafficIpHourly.clientIp}) where ip = '' or rank <= ${limit}`,
   );
   const totals = db.all<{ host: string; requests: number }>(
-    sql`select ${accessLogEntries.host} as host, count(*) as requests from ${accessLogEntries} where ${accessLogEntries.ts} >= ${from}${hostCondition} group by ${accessLogEntries.host}`,
+    sql`select ${trafficIpHourly.host} as host, sum(${trafficIpHourly.requests}) as requests from ${trafficIpHourly} where ${trafficIpHourly.bucketStart} >= ${since}${hostCondition} group by ${trafficIpHourly.host}`,
   );
   const hosts = new Map<string, HostSourceIps>(
     totals.map((row) => [
@@ -498,7 +522,7 @@ export function loadSourceIpMetrics(
   for (const row of rows) {
     const entry = hosts.get(row.host);
     if (!entry) continue;
-    if (row.ip === null) entry.unknown += row.requests;
+    if (row.ip === "") entry.unknown += row.requests;
     else entry.ips.push({ ip: row.ip, requests: row.requests });
   }
   for (const entry of hosts.values()) {
@@ -512,6 +536,11 @@ export function loadSourceIpMetrics(
       (a, b) => b.requests - a.requests || a.host.localeCompare(b.host),
     ),
   };
+}
+
+/** Start of the UTC hour containing `ts`: the rollup bucket it falls into. */
+function hourOf(ts: number): number {
+  return Math.floor(ts / HOUR) * HOUR;
 }
 
 function escapeLike(value: string): string {

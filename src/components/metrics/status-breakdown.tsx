@@ -1,3 +1,5 @@
+"use client";
+
 import {
   CircleCheck,
   CircleX,
@@ -6,7 +8,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 
-import { getI18n } from "@/i18n/server";
+import { useI18n } from "@/i18n/client";
 import { formatCount, formatPercent } from "@/lib/format";
 import {
   type MetricsTotals,
@@ -24,8 +26,8 @@ export const STATUS: Record<StatusClass, { color: string; icon: LucideIcon }> =
   };
 
 /** Part-to-whole bar of status classes; the legend carries icon, label and value. */
-export async function StatusBreakdown({ totals }: { totals: MetricsTotals }) {
-  const { locale, t } = await getI18n();
+export function StatusBreakdown({ totals }: { totals: MetricsTotals }) {
+  const { locale, t } = useI18n();
   const total = STATUS_CLASSES.reduce((sum, c) => sum + totals.byClass[c], 0);
   if (total === 0) {
     return (

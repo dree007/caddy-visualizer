@@ -13,6 +13,8 @@ import {
   ingestionCursors,
   ROLLUP_RETENTION_MS,
   trafficHourly,
+  trafficIpHourly,
+  trafficUpstreamHourly,
 } from "./schema";
 
 /*
@@ -155,6 +157,13 @@ export function pruneAccessLog(db: Db, now: Date = new Date()): number {
     deleted += changes;
     if (changes < 5000) break;
   }
+  const bucketCutoff = Math.floor(entryCutoff / HOUR_MS) * HOUR_MS;
+  db.delete(trafficIpHourly)
+    .where(lt(trafficIpHourly.bucketStart, bucketCutoff))
+    .run();
+  db.delete(trafficUpstreamHourly)
+    .where(lt(trafficUpstreamHourly.bucketStart, bucketCutoff))
+    .run();
   db.delete(trafficHourly)
     .where(lt(trafficHourly.bucketStart, now.getTime() - ROLLUP_RETENTION_MS))
     .run();
@@ -270,6 +279,38 @@ function commitBatch(
     rollups.set(key, rollup);
   }
   const recent = entries.filter((entry) => entry.ts >= entryCutoff);
+  const ipRollups = new Map<string, typeof trafficIpHourly.$inferInsert>();
+  const upstreamRollups = new Map<
+    string,
+    typeof trafficUpstreamHourly.$inferInsert
+  >();
+  for (const entry of recent) {
+    const bucketStart = Math.floor(entry.ts / HOUR_MS) * HOUR_MS;
+    const clientIp = entry.clientIp ?? "";
+    const ipKey = `${bucketStart}|${entry.host}|${clientIp}`;
+    const ip = ipRollups.get(ipKey) ?? {
+      bucketStart,
+      host: entry.host,
+      clientIp,
+      requests: 0,
+    };
+    ip.requests! += 1;
+    ipRollups.set(ipKey, ip);
+    if (entry.upstream === null) continue;
+    const upstreamKey = `${bucketStart}|${entry.host}|${entry.upstream}`;
+    const upstream = upstreamRollups.get(upstreamKey) ?? {
+      bucketStart,
+      host: entry.host,
+      upstream: entry.upstream,
+      requests: 0,
+      errors: 0,
+      durationMsSum: 0,
+    };
+    upstream.requests! += 1;
+    upstream.errors! += entry.status >= 500 ? 1 : 0;
+    upstream.durationMsSum! += entry.durationMs;
+    upstreamRollups.set(upstreamKey, upstream);
+  }
   const next = position + consumed;
 
   db.transaction((tx) => {
@@ -292,6 +333,38 @@ function commitBatch(
             bytesOut: sql`${trafficHourly.bytesOut} + excluded.bytes_out`,
             durationMsSum: sql`${trafficHourly.durationMsSum} + excluded.duration_ms_sum`,
             durationMsMax: sql`max(${trafficHourly.durationMsMax}, excluded.duration_ms_max)`,
+          },
+        })
+        .run();
+    }
+    for (const ip of ipRollups.values()) {
+      tx.insert(trafficIpHourly)
+        .values(ip)
+        .onConflictDoUpdate({
+          target: [
+            trafficIpHourly.bucketStart,
+            trafficIpHourly.host,
+            trafficIpHourly.clientIp,
+          ],
+          set: {
+            requests: sql`${trafficIpHourly.requests} + excluded.requests`,
+          },
+        })
+        .run();
+    }
+    for (const upstream of upstreamRollups.values()) {
+      tx.insert(trafficUpstreamHourly)
+        .values(upstream)
+        .onConflictDoUpdate({
+          target: [
+            trafficUpstreamHourly.bucketStart,
+            trafficUpstreamHourly.host,
+            trafficUpstreamHourly.upstream,
+          ],
+          set: {
+            requests: sql`${trafficUpstreamHourly.requests} + excluded.requests`,
+            errors: sql`${trafficUpstreamHourly.errors} + excluded.errors`,
+            durationMsSum: sql`${trafficUpstreamHourly.durationMsSum} + excluded.duration_ms_sum`,
           },
         })
         .run();

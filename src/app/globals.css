@@ -491,3 +491,77 @@ html[data-design="schematic"].dark {
     @apply text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase;
   }
 }
+
+/* Loading feedback: route fallbacks and the metrics view stay invisible for
+   the first 250 ms (no flash on fast responses), then fade in; screen readers
+   get the status text through the sr-only label. */
+@layer components {
+  .loading-reveal {
+    opacity: 0;
+    animation: loading-reveal 180ms ease-out 250ms forwards;
+  }
+  .loading-appear {
+    animation: loading-reveal 180ms ease-out both;
+  }
+  /* Existing content stays readable but dimmed while new data loads; the
+     animation delays the dimming by 250 ms so fast answers do not flash. */
+  .loading-dim {
+    animation: loading-dim 180ms ease-out 250ms forwards;
+  }
+  .loading-bar {
+    display: block;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: var(--border);
+  }
+  .loading-bar-fill {
+    display: block;
+    height: 100%;
+    width: 38%;
+    border-radius: inherit;
+    background: var(--violet);
+    animation: loading-bar 1.1s ease-in-out infinite;
+  }
+}
+
+@keyframes loading-reveal {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes loading-dim {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@keyframes loading-bar {
+  0% {
+    transform: translateX(-110%);
+  }
+  55% {
+    transform: translateX(120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-reveal {
+    animation-duration: 1ms;
+  }
+  .loading-appear {
+    animation-duration: 1ms;
+  }
+  .loading-dim {
+    animation-duration: 1ms;
+  }
+  .loading-bar-fill {
+    width: 100%;
+    opacity: 0.5;
+    animation: none;
+  }
+}

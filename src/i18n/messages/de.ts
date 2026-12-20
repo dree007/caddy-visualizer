@@ -92,6 +92,10 @@ export const de: Messages = {
   },
   dashboard: {
     title: "Dashboard",
+    loading: "Dashboard wird geladen …",
+    errorTitle: "Das Dashboard konnte nicht geladen werden",
+    errorText:
+      "Die Verkehrsdaten konnten nicht geladen werden. Bitte versuche es erneut. Details stehen im Server-Log.",
     sitesHeading: "Sites in Caddy",
     sitesLive: "Live aus der laufenden Konfiguration",
     sitesCount: (n) =>
@@ -245,6 +249,10 @@ export const de: Messages = {
   },
   metrics: {
     title: "Metrics",
+    loading: "Metriken werden geladen …",
+    errorTitle: "Metriken konnten nicht geladen werden",
+    errorText:
+      "Die Metriken konnten nicht geladen werden. Bitte versuche es erneut. Details stehen im Server-Log.",
     range: "Zeitraum",
     ranges: { "24h": "24 Stunden", "7d": "7 Tage", "30d": "30 Tage" },
     host: "Host",
@@ -372,6 +380,10 @@ export const de: Messages = {
   },
   logs: {
     title: "Logs",
+    loading: "Logs werden geladen …",
+    errorTitle: "Logs konnten nicht geladen werden",
+    errorText:
+      "Die Logs konnten nicht geladen werden. Bitte versuche es erneut. Details stehen im Server-Log.",
     filter: "Logs filtern",
     host: "Host",
     status: "Status",
@@ -400,6 +412,10 @@ export const de: Messages = {
   },
   settings: {
     title: "Settings",
+    loading: "Einstellungen werden geladen …",
+    errorTitle: "Die Einstellungen konnten nicht geladen werden",
+    errorText:
+      "Die Einstellungen konnten nicht geladen werden. Bitte versuche es erneut. Details stehen im Server-Log.",
     proxyAuth:
       "Authentifizierung wird durch einen externen Reverse Proxy übernommen.",
     appearance: {

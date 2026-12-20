@@ -1,13 +1,15 @@
+"use client";
+
 import Link from "next/link";
 
-import { getI18n } from "@/i18n/server";
+import { useI18n } from "@/i18n/client";
 import { formatBytes, formatCount, formatMs } from "@/lib/format";
 import type { HostRow, Range } from "@/modules/access-log/queries";
 import { trendOf } from "@/modules/access-log/trends";
 
 import { TrendBadge } from "./trend";
 
-export async function HostsTable({
+export function HostsTable({
   hosts,
   previous,
   range,
@@ -17,7 +19,7 @@ export async function HostsTable({
   previous: HostRow[];
   range: Range;
 }) {
-  const { locale, t } = await getI18n();
+  const { locale, t } = useI18n();
   const h = t.metrics.hosts;
   const before = new Map(previous.map((row) => [row.host, row]));
   // A host without traffic before is "new", unless there was no traffic at all.

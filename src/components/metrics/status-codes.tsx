@@ -1,7 +1,8 @@
-import { STATUS_CODES } from "node:http";
+"use client";
 
-import { getI18n } from "@/i18n/server";
+import { useI18n } from "@/i18n/client";
 import { formatCount, formatPercent } from "@/lib/format";
+import { HTTP_STATUS_TEXT } from "@/lib/http-status";
 import {
   classOf,
   type Metrics,
@@ -21,7 +22,7 @@ const CARD_LIMIT = 8;
  * Status codes in three steps: the split of the whole range, each class over
  * time (small multiples, own scales), and the individual codes.
  */
-export async function StatusCodes({
+export function StatusCodes({
   metrics,
   labels,
 }: {
@@ -29,7 +30,7 @@ export async function StatusCodes({
   /** Tooltip label per series bucket. */
   labels: string[];
 }) {
-  const { locale, t } = await getI18n();
+  const { locale, t } = useI18n();
   const s = t.metrics.status;
   const count = (n: number) => formatCount(n, locale);
   const total = metrics.totals.requests;
@@ -139,7 +140,7 @@ export async function StatusCodes({
               const color = statusClass
                 ? STATUS[statusClass].color
                 : "var(--viz-neutral)";
-              const meaning = STATUS_CODES[code.status] ?? "";
+              const meaning = HTTP_STATUS_TEXT[code.status] ?? "";
               return (
                 <li
                   key={code.status}
@@ -202,7 +203,7 @@ export async function StatusCodes({
                     <tr key={code.status} className="border-t">
                       <td className="py-1.5 pr-4 font-mono">{code.status}</td>
                       <td className="py-1.5 pr-4">
-                        {STATUS_CODES[code.status] ?? ""}
+                        {HTTP_STATUS_TEXT[code.status] ?? ""}
                       </td>
                       <td className="py-1.5 pr-4 text-right">
                         {count(code.requests)}
