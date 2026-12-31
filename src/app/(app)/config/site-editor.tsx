@@ -16,7 +16,6 @@ import Link from "next/link";
 import {
   type ComponentProps,
   type FormEvent,
-  type ReactNode,
   useActionState,
   useRef,
   useState,
@@ -72,11 +71,20 @@ import {
   type SiteFormValues,
   siteFormValues,
 } from "@/server/caddy/site-form";
+import { cn } from "@/lib/utils";
 import { translateCode } from "@/i18n";
 import { useI18n } from "@/i18n/client";
 
 import { FieldError } from "./field-error";
 import { LoadBalancingFields, type LbState } from "./load-balancing-fields";
+import {
+  Field,
+  GroupRow,
+  SheetRow,
+  StackedField,
+  SwitchRow,
+  useSheet,
+} from "./sheet-form";
 
 type SiteFormAction = (
   state: SiteFormState,
@@ -181,6 +189,7 @@ export function SiteEditor({
   );
   const { t } = useI18n();
   const e = t.config.editor;
+  const sheet = useSheet();
 
   /** Error codes; translated where they are shown. */
   const errorFor = (field: ErrorKey): string | undefined =>
@@ -326,7 +335,12 @@ export function SiteEditor({
   const enabledError = errorFor("enabled");
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div
+      className={cn(
+        "flex w-full flex-col gap-5",
+        !sheet && "mx-auto max-w-2xl",
+      )}
+    >
       <div className="flex flex-col gap-1">
         <Link
           href="/config"
@@ -343,7 +357,12 @@ export function SiteEditor({
         action={formAction}
         onSubmit={onSubmit}
         noValidate
-        className="surface flex flex-col gap-6 p-5 sm:p-7"
+        className={cn(
+          "flex flex-col",
+          sheet
+            ? "gap-4 border-t border-foreground"
+            : "surface gap-6 p-5 sm:p-7",
+        )}
       >
         {siteId ? <input type="hidden" name="id" value={siteId} /> : null}
         {version ? (
@@ -363,7 +382,10 @@ export function SiteEditor({
         <fieldset
           key={state.attempt}
           disabled={pending}
-          className="flex min-w-0 flex-col gap-6"
+          className={cn(
+            "flex min-w-0 flex-col",
+            sheet ? "[&>:first-child]:border-t-0" : "gap-6",
+          )}
         >
           <Field
             id="hostname"
@@ -532,42 +554,30 @@ export function SiteEditor({
           />
 
           {kind !== "redirect" && httpsUpstream ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-start justify-between gap-4 rounded-2xl bg-band p-4">
-                <div className="flex flex-col gap-1">
-                  <Label htmlFor="upstreamSkipTlsVerify">
-                    {e.skipTlsVerify}
-                  </Label>
-                  <p
-                    id="upstreamSkipTlsVerify-hint"
-                    className="text-xs text-muted-foreground"
-                  >
-                    {e.skipTlsVerifyHint}
-                  </p>
-                </div>
-                <Switch
-                  id="upstreamSkipTlsVerify"
-                  name="upstreamSkipTlsVerify"
-                  data-field="upstreamSkipTlsVerify"
-                  defaultChecked={values.upstreamSkipTlsVerify}
-                  aria-invalid={
-                    errorFor("upstreamSkipTlsVerify") ? true : undefined
-                  }
-                  aria-describedby={describedBy(
-                    "upstreamSkipTlsVerify",
-                    errorFor("upstreamSkipTlsVerify"),
-                  )}
-                  onCheckedChange={() =>
-                    setClientError("upstreamSkipTlsVerify", null)
-                  }
-                  className="mt-0.5"
-                />
-              </div>
-              <FieldError
-                id="upstreamSkipTlsVerify-error"
-                error={shown(errorFor("upstreamSkipTlsVerify"))}
+            <SwitchRow
+              id="upstreamSkipTlsVerify"
+              label={e.skipTlsVerify}
+              hint={e.skipTlsVerifyHint}
+              error={shown(errorFor("upstreamSkipTlsVerify"))}
+            >
+              <Switch
+                id="upstreamSkipTlsVerify"
+                name="upstreamSkipTlsVerify"
+                data-field="upstreamSkipTlsVerify"
+                defaultChecked={values.upstreamSkipTlsVerify}
+                aria-invalid={
+                  errorFor("upstreamSkipTlsVerify") ? true : undefined
+                }
+                aria-describedby={describedBy(
+                  "upstreamSkipTlsVerify",
+                  errorFor("upstreamSkipTlsVerify"),
+                )}
+                onCheckedChange={() =>
+                  setClientError("upstreamSkipTlsVerify", null)
+                }
+                className="mt-0.5"
               />
-            </div>
+            </SwitchRow>
           ) : null}
 
           <ChoiceGroup
@@ -586,25 +596,21 @@ export function SiteEditor({
             }}
           />
 
-          <div className="flex flex-col gap-2">
-            <div className="flex items-start justify-between gap-4 rounded-2xl bg-band p-4">
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="enabled">{e.enabled}</Label>
-                <p id="enabled-hint" className="text-xs text-muted-foreground">
-                  {e.enabledHint}
-                </p>
-              </div>
-              <Switch
-                id="enabled"
-                name="enabled"
-                data-field="enabled"
-                defaultChecked={values.enabled}
-                aria-describedby="enabled-hint"
-                className="mt-0.5"
-              />
-            </div>
-            <FieldError id="enabled-error" error={shown(enabledError)} />
-          </div>
+          <SwitchRow
+            id="enabled"
+            label={e.enabled}
+            hint={e.enabledHint}
+            error={shown(enabledError)}
+          >
+            <Switch
+              id="enabled"
+              name="enabled"
+              data-field="enabled"
+              defaultChecked={values.enabled}
+              aria-describedby="enabled-hint"
+              className="mt-0.5"
+            />
+          </SwitchRow>
 
           {kind === "redirect" ? null : (
             <BasicAuthFields
@@ -634,19 +640,33 @@ export function SiteEditor({
           />
         </fieldset>
 
-        <div className="flex flex-col-reverse gap-2 border-t pt-5 sm:flex-row sm:justify-end">
-          <Button asChild variant="outline" className="h-11 md:h-9">
-            <Link href="/config">{t.common.cancel}</Link>
-          </Button>
-          <Button type="submit" className="h-11 md:h-9" disabled={pending}>
-            {pending ? (
-              <>
-                <Spinner aria-hidden /> {t.common.saving}
-              </>
-            ) : (
-              submitLabel
-            )}
-          </Button>
+        <div
+          className={
+            sheet
+              ? "grid border-t py-4 md:grid-cols-(--axes)"
+              : "flex flex-col-reverse gap-2 border-t pt-5 sm:flex-row sm:justify-end"
+          }
+        >
+          <div
+            className={
+              sheet
+                ? "flex flex-col-reverse gap-2 sm:flex-row md:col-span-4 md:col-start-2"
+                : "contents"
+            }
+          >
+            <Button asChild variant="outline" className="h-11 md:h-9">
+              <Link href="/config">{t.common.cancel}</Link>
+            </Button>
+            <Button type="submit" className="h-11 md:h-9" disabled={pending}>
+              {pending ? (
+                <>
+                  <Spinner aria-hidden /> {t.common.saving}
+                </>
+              ) : (
+                submitLabel
+              )}
+            </Button>
+          </div>
         </div>
       </form>
     </div>
@@ -683,45 +703,44 @@ function BasicAuthFields({
   const usernameError = errors.basicAuthUsername;
   const passwordError = errors.basicAuthPassword;
 
-  return (
-    <div className="flex flex-col gap-4 rounded-2xl bg-band p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="basicAuth">{e.basicAuth}</Label>
-          <p id="basicAuth-hint" className="text-xs text-muted-foreground">
-            {e.basicAuthHint}
-          </p>
-        </div>
-        <Switch
-          id="basicAuth"
-          name="basicAuth"
-          data-field="basicAuth"
-          checked={enabled}
-          onCheckedChange={setEnabled}
-          disabled={!httpsOnly && !enabled}
-          aria-invalid={errors.basicAuth ? true : undefined}
-          aria-describedby={
-            errors.basicAuth
-              ? "basicAuth-hint basicAuth-error"
-              : "basicAuth-hint"
-          }
-          className="mt-0.5"
-        />
-      </div>
-      <FieldError id="basicAuth-error" error={errors.basicAuth} />
-
+  const sheet = useSheet();
+  const head = (
+    <>
+      <Label htmlFor="basicAuth">{e.basicAuth}</Label>
+      <p id="basicAuth-hint" className="text-xs text-muted-foreground">
+        {e.basicAuthHint}
+      </p>
+    </>
+  );
+  const toggle = (
+    <Switch
+      id="basicAuth"
+      name="basicAuth"
+      data-field="basicAuth"
+      checked={enabled}
+      onCheckedChange={setEnabled}
+      disabled={!httpsOnly && !enabled}
+      aria-invalid={errors.basicAuth ? true : undefined}
+      aria-describedby={
+        errors.basicAuth ? "basicAuth-hint basicAuth-error" : "basicAuth-hint"
+      }
+      className="mt-0.5"
+    />
+  );
+  const details = (
+    <>
       {enabled ? (
         <>
           {keeps ? (
             <p className="flex items-start gap-1.5 text-sm">
               <ShieldCheck
                 aria-hidden
-                className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                className="mt-0.5 size-4 shrink-0 text-good-ink"
               />
               {e.basicAuthActive}
             </p>
           ) : null}
-          <Field
+          <StackedField
             id="basicAuthUsername"
             label={e.username}
             hint={e.usernameHint}
@@ -747,8 +766,8 @@ function BasicAuthFields({
               }
               className="h-11 md:h-9"
             />
-          </Field>
-          <Field
+          </StackedField>
+          <StackedField
             id="basicAuthPassword"
             label={keeps ? e.newPassword : e.password}
             hint={
@@ -812,7 +831,7 @@ function BasicAuthFields({
                 {e.generatePassword}
               </Button>
             </div>
-          </Field>
+          </StackedField>
           {generated ? (
             <p role="status" className="text-sm text-muted-foreground">
               {e.generatedNotice}
@@ -820,6 +839,26 @@ function BasicAuthFields({
           ) : null}
         </>
       ) : null}
+    </>
+  );
+
+  if (sheet) {
+    return (
+      <SheetRow head={head}>
+        <div>{toggle}</div>
+        <FieldError id="basicAuth-error" error={errors.basicAuth} />
+        {details}
+      </SheetRow>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4 border-t pt-6">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">{head}</div>
+        {toggle}
+      </div>
+      <FieldError id="basicAuth-error" error={errors.basicAuth} />
+      {details}
     </div>
   );
 }
@@ -864,6 +903,7 @@ function UpstreamHeadersFields({
   );
   const [nextKey, setNextKey] = useState(initial.length);
   const [added, setAdded] = useState<number | null>(null);
+  const sheet = useSheet();
 
   function update(key: number, patch: Partial<HeaderRow>) {
     setRows((current) =>
@@ -872,19 +912,23 @@ function UpstreamHeadersFields({
   }
 
   return (
-    <div
+    <GroupRow
       hidden={hidden}
-      className="flex flex-col gap-4 rounded-2xl bg-band p-4"
+      legacyClass="flex flex-col gap-4 border-t pt-6"
+      head={
+        <>
+          <span id="upstreamHeaders-label" className="text-sm font-medium">
+            {e.upstreamHeaders}
+          </span>
+          <p
+            id="upstreamHeaders-hint"
+            className="text-xs text-muted-foreground"
+          >
+            {e.upstreamHeadersHint}
+          </p>
+        </>
+      }
     >
-      <div className="flex flex-col gap-1">
-        <span id="upstreamHeaders-label" className="text-sm font-medium">
-          {e.upstreamHeaders}
-        </span>
-        <p id="upstreamHeaders-hint" className="text-xs text-muted-foreground">
-          {e.upstreamHeadersHint}
-        </p>
-      </div>
-
       {rows.length > 0 ? (
         <ul
           aria-labelledby="upstreamHeaders-label"
@@ -902,10 +946,7 @@ function UpstreamHeadersFields({
                 ? e.headerSetByCaddy
                 : null;
             return (
-              <li
-                key={row.key}
-                className="flex flex-col gap-2 rounded-xl bg-card p-3 shadow-soft-sm"
-              >
+              <li key={row.key} className={rowClass(sheet, "gap-2")}>
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] sm:items-start">
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <Label htmlFor={`${id}-name`} className="text-xs">
@@ -1017,7 +1058,7 @@ function UpstreamHeadersFields({
           {e.headerPlaceholdersHint}
         </p>
       </div>
-    </div>
+    </GroupRow>
   );
 }
 
@@ -1067,6 +1108,7 @@ function RateLimitFields({
   );
   const [nextKey, setNextKey] = useState(initial.length);
   const [added, setAdded] = useState<number | null>(null);
+  const sheet = useSheet();
 
   function update(rowKey: number, patch: Partial<RateLimitRuleValues>) {
     setRows((current) =>
@@ -1077,36 +1119,37 @@ function RateLimitFields({
   }
 
   return (
-    <div
+    <GroupRow
       hidden={hidden}
-      className="flex flex-col gap-4 rounded-2xl bg-band p-4"
+      legacyClass="flex flex-col gap-4 border-t pt-6"
+      head={
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              id="rateLimitRules-label"
+              className="inline-flex items-center gap-2 text-sm font-medium"
+            >
+              <Gauge aria-hidden className="size-4 text-muted-foreground" />
+              {e.rateLimit}
+            </span>
+            <Badge
+              variant={
+                module === "available"
+                  ? "default"
+                  : module === "missing"
+                    ? "ember"
+                    : "secondary"
+              }
+            >
+              {e.rateLimitModule[module]}
+            </Badge>
+          </div>
+          <p id="rateLimitRules-hint" className="text-xs text-muted-foreground">
+            {e.rateLimitHint}
+          </p>
+        </>
+      }
     >
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span
-            id="rateLimitRules-label"
-            className="inline-flex items-center gap-2 text-sm font-medium"
-          >
-            <Gauge aria-hidden className="size-4 text-muted-foreground" />
-            {e.rateLimit}
-          </span>
-          <Badge
-            variant={
-              module === "available"
-                ? "default"
-                : module === "missing"
-                  ? "ember"
-                  : "secondary"
-            }
-          >
-            {e.rateLimitModule[module]}
-          </Badge>
-        </div>
-        <p id="rateLimitRules-hint" className="text-xs text-muted-foreground">
-          {e.rateLimitHint}
-        </p>
-      </div>
-
       {module === "available" ? null : (
         <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
           <Info aria-hidden className="mt-px size-3.5 shrink-0" />
@@ -1163,10 +1206,7 @@ function RateLimitFields({
               );
             };
             return (
-              <li
-                key={row.rowKey}
-                className="flex flex-col gap-3 rounded-xl bg-card p-3 shadow-soft-sm"
-              >
+              <li key={row.rowKey} className={rowClass(sheet, "gap-3")}>
                 <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-2">
                   {input("name", e.ruleName, {
                     name: "rateLimitName",
@@ -1300,7 +1340,7 @@ function RateLimitFields({
         <Plus aria-hidden data-icon="inline-start" />
         {e.addRule}
       </Button>
-    </div>
+    </GroupRow>
   );
 }
 
@@ -1320,11 +1360,9 @@ function ChoiceGroup({
   error: string | undefined;
   onValueChange: (value: string) => void;
 }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span id={`${name}-label`} className="text-sm font-medium">
-        {label}
-      </span>
+  const sheet = useSheet();
+  const choices = (
+    <>
       <RadioGroup
         name={name}
         defaultValue={defaultValue}
@@ -1332,13 +1370,21 @@ function ChoiceGroup({
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${name}-error` : undefined}
         onValueChange={onValueChange}
-        className="grid gap-2 sm:grid-cols-2"
+        className={cn(
+          "grid gap-2",
+          sheet ? "lg:grid-cols-2" : "sm:grid-cols-2",
+        )}
       >
         {options.map((option, index) => (
           <label
             key={option.value}
             htmlFor={`${name}-${option.value}`}
-            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl bg-band p-4 transition-[background-color,box-shadow] duration-200 hover:bg-accent has-[[data-state=checked]]:bg-card has-[[data-state=checked]]:shadow-soft-sm"
+            className={cn(
+              "flex min-h-11 cursor-pointer items-start gap-3",
+              sheet
+                ? "border p-3 hover:bg-band has-[[data-state=checked]]:border-foreground has-[[data-state=checked]]:bg-band"
+                : "rounded-2xl bg-band p-4 transition-[background-color,box-shadow] duration-200 hover:bg-accent has-[[data-state=checked]]:bg-card has-[[data-state=checked]]:shadow-soft-sm",
+            )}
           >
             <RadioGroupItem
               id={`${name}-${option.value}`}
@@ -1358,35 +1404,33 @@ function ChoiceGroup({
         ))}
       </RadioGroup>
       <FieldError id={`${name}-error`} error={error} />
+    </>
+  );
+  const head = (
+    <span id={`${name}-label`} className="text-sm font-medium">
+      {label}
+    </span>
+  );
+  if (sheet) return <SheetRow head={head}>{choices}</SheetRow>;
+  return (
+    <div className="flex flex-col gap-2">
+      {head}
+      {choices}
     </div>
+  );
+}
+
+/** Repeated rows: tinted blocks in the card design, hairline rows on the sheet. */
+function rowClass(sheet: boolean, gap: string) {
+  return cn(
+    "flex flex-col",
+    gap,
+    sheet
+      ? "border-t py-3 first:border-t-0 first:pt-0"
+      : "rounded-xl bg-band p-3",
   );
 }
 
 function describedBy(field: SiteField, error: string | undefined) {
   return error ? `${field}-hint ${field}-error` : `${field}-hint`;
-}
-
-function Field({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: SiteField;
-  label: string;
-  hint: string;
-  error: string | undefined;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      <FieldError id={`${id}-error`} error={error} />
-      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-        {hint}
-      </p>
-    </div>
-  );
 }

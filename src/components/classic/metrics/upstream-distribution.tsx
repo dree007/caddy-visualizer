@@ -47,14 +47,16 @@ export function UpstreamDistribution({
   return (
     <section
       aria-labelledby="upstreams-heading"
-      className="surface flex flex-col gap-3 p-5 md:p-7"
+      className="flex flex-col gap-3 border-t border-foreground pt-3"
     >
-      <div className="flex flex-col gap-1">
-        <h3 id="upstreams-heading" className="heading">
+      <div className="grid gap-y-1 md:grid-cols-(--axes)">
+        <h2 id="upstreams-heading" className="heading">
           {u.heading}
-        </h3>
-        <p className="text-sm text-muted-foreground">{u.intro}</p>
-        <p className="text-xs text-muted-foreground">
+        </h2>
+        <p className="text-[0.8125rem] leading-5 text-muted-foreground md:col-span-4 md:leading-6">
+          {u.intro}
+        </p>
+        <p className="text-[0.8125rem] text-muted-foreground md:col-span-4 md:col-start-2">
           {u.window(
             formatDateTime(metrics.from, locale),
             formatDateTime(metrics.to, locale),
@@ -70,20 +72,22 @@ export function UpstreamDistribution({
       {rows.length > 0 ? (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left text-sm">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th className="py-2 pr-4 font-normal">{u.upstream}</th>
+            <thead className="text-[0.8125rem] text-muted-foreground">
+              <tr className="border-b border-line-control">
+                <th className="w-1/4 py-1.5 pr-4 font-normal">{u.upstream}</th>
                 <th className="py-2 pr-4 font-normal">{u.health}</th>
-                <th className="py-2 pr-4 text-right font-normal">
+                <th className="py-1.5 pr-4 text-right font-normal">
                   {u.requests}
                 </th>
                 <th className="py-2 pr-4 font-normal">{u.share}</th>
-                <th className="py-2 pr-4 text-right font-normal">{u.errors}</th>
-                <th className="py-2 pr-4 text-right font-normal">
+                <th className="py-1.5 pr-4 text-right font-normal">
+                  {u.errors}
+                </th>
+                <th className="py-1.5 pr-4 text-right font-normal">
                   {u.avgTime}
                 </th>
                 {weighted ? (
-                  <th className="py-2 pr-4 text-right font-normal">
+                  <th className="py-1.5 pr-4 text-right font-normal">
                     {u.weight}
                   </th>
                 ) : null}
@@ -97,12 +101,12 @@ export function UpstreamDistribution({
                   metrics.proxied > 0 ? row.requests / metrics.proxied : 0;
                 const name = row.label ?? row.upstream;
                 return (
-                  <tr key={row.upstream} className="border-t align-middle">
+                  <tr key={row.upstream} className="border-b align-middle">
                     <td className="py-2 pr-4">
                       {row.label ? (
                         <span className="block font-medium">{row.label}</span>
                       ) : null}
-                      <span className="block font-mono text-xs text-muted-foreground">
+                      <span className="mono block text-xs text-muted-foreground">
                         {row.upstream}
                       </span>
                       {row.configured ? null : (
@@ -112,7 +116,9 @@ export function UpstreamDistribution({
                       )}
                     </td>
                     <td className="py-2 pr-4">
-                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center gap-1.5 whitespace-nowrap ${row.health === "unhealthy" ? "font-semibold text-critical-ink" : ""}`}
+                      >
                         <Icon
                           aria-hidden
                           className="size-4"
@@ -129,11 +135,11 @@ export function UpstreamDistribution({
                         <span className="flex items-center gap-2">
                           <span
                             aria-hidden
-                            className="relative h-2 w-24 shrink-0 overflow-hidden rounded-full"
+                            className="relative h-2 w-24 shrink-0 overflow-hidden"
                             style={{ background: "var(--viz-grid)" }}
                           >
                             <span
-                              className="absolute inset-y-0 left-0 rounded-full"
+                              className="absolute inset-y-0 left-0"
                               style={{
                                 width: `${share * 100}%`,
                                 background: "var(--viz-series)",
@@ -146,7 +152,9 @@ export function UpstreamDistribution({
                         "–"
                       )}
                     </td>
-                    <td className="py-2 pr-4 text-right">
+                    <td
+                      className={`py-2 pr-4 text-right ${row.errors > 0 ? "font-semibold text-critical-ink" : ""}`}
+                    >
                       {measured ? formatCount(row.errors, locale) : "–"}
                     </td>
                     <td className="py-2 pr-4 text-right">
@@ -175,7 +183,7 @@ export function UpstreamDistribution({
                 );
               })}
               {metrics.notProxied > 0 ? (
-                <tr className="border-t text-muted-foreground">
+                <tr className="border-b text-muted-foreground">
                   <td className="py-2 pr-4" colSpan={2}>
                     <span className="block">{u.notProxied}</span>
                     <span className="block text-xs whitespace-normal">

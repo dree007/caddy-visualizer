@@ -9,21 +9,18 @@ import type { SourceIpMetrics } from "@/modules/access-log/queries";
 /**
  * The busiest source IPs per host, measured from the stored access log
  * entries. Each address links to its requests in the logs. Shared by both
- * designs; only the heading level differs.
+ * designs.
  */
 export function SourceIps({
   metrics,
   maxHosts,
-  headingLevel = 2,
 }: {
   metrics: SourceIpMetrics;
   /** Busiest hosts shown; the rest is left to the host filter. */
   maxHosts: number;
-  headingLevel?: 2 | 3;
 }) {
   const { locale, t } = useI18n();
   const s = t.metrics.sourceIps;
-  const Heading = headingLevel === 2 ? "h2" : "h3";
   const hosts = metrics.hosts.slice(0, maxHosts);
   const hidden = metrics.hosts.length - hosts.length;
 
@@ -33,9 +30,9 @@ export function SourceIps({
       className="surface flex flex-col gap-3 p-5 md:p-7"
     >
       <div className="flex flex-col gap-1">
-        <Heading id="source-ips-heading" className="heading">
+        <h2 id="source-ips-heading" className="heading">
           {s.heading}
-        </Heading>
+        </h2>
         <p className="text-sm text-muted-foreground">{s.intro}</p>
         <p className="text-xs text-muted-foreground">
           {s.window(
@@ -81,7 +78,7 @@ export function SourceIps({
                           pathname: "/logs",
                           query: { host: host.host, ip: row.ip },
                         }}
-                        className="mono [overflow-wrap:anywhere] underline-offset-4 hover:text-violet-ink hover:underline"
+                        className="mono inline-flex min-h-6 items-center [overflow-wrap:anywhere] underline-offset-4 hover:text-violet-ink hover:underline"
                         aria-label={s.showLogs(row.ip, host.host)}
                       >
                         {row.ip}

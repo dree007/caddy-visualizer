@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, ScrollText } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -53,18 +53,17 @@ export function CaddyfileAccessLog({
     <section
       id="access-log"
       aria-labelledby="access-log-heading"
-      className="surface flex flex-col gap-4 p-5 md:p-7"
+      className="surface flex flex-col gap-3 border-t-foreground pt-3 schematic:gap-4 schematic:border schematic:border-border schematic:p-5 schematic:md:p-7"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-stone text-foreground shadow-pressed">
-            <ScrollText aria-hidden className="size-4" />
-          </span>
-          <div className="min-w-0">
+        <div className="flex min-w-0 items-start gap-3 max-md:w-full md:flex-1 schematic:w-auto schematic:flex-initial">
+          <div className="grid min-w-0 flex-1 gap-y-1 md:grid-cols-[minmax(0,4fr)_minmax(0,12fr)] schematic:block">
             <h2 id="access-log-heading" className="heading">
               {a.heading}
             </h2>
-            <p className="text-sm text-muted-foreground">{a.text}</p>
+            <p className="text-[0.8125rem] leading-5 text-muted-foreground md:pt-0.5 schematic:pt-0 schematic:text-sm">
+              {a.text}
+            </p>
           </div>
         </div>
         {snippetDefined && open.length > 0 ? (
@@ -90,22 +89,19 @@ export function CaddyfileAccessLog({
         </Alert>
       ) : open.length === 0 ? (
         <p className="flex items-center gap-1.5 text-sm">
-          <CircleCheck
-            aria-hidden
-            className="size-4 text-emerald-600 dark:text-emerald-400"
-          />
+          <CircleCheck aria-hidden className="size-4 text-good-ink" />
           {a.allActive}
         </p>
       ) : null}
 
-      <ul className="flex flex-col divide-y rounded-2xl bg-band">
+      <ul className="flex flex-col divide-y border-y border-t-line-control schematic:border-t-border">
         {sites.map((site) => {
           const label = site.addresses.join(", ");
           const selectable = snippetDefined && canAdd(site);
           return (
             <li key={site.index}>
               <label
-                className={`flex min-h-11 items-center gap-3 px-4 py-2.5 text-sm ${selectable ? "cursor-pointer" : ""}`}
+                className={`flex min-h-11 items-center gap-3 text-sm md:min-h-10 schematic:min-h-11 schematic:py-2.5 ${selectable ? "cursor-pointer" : ""}`}
               >
                 <input
                   type="checkbox"
@@ -122,10 +118,10 @@ export function CaddyfileAccessLog({
                     );
                   }}
                 />
-                <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">
+                <span className="mono min-w-0 flex-1 [overflow-wrap:anywhere] md:-mr-3 md:flex-none md:basis-[calc(25%-1.75rem)] schematic:mr-0 schematic:flex-1 schematic:basis-0 schematic:font-medium">
                   {label}
                 </span>
-                <span className="hidden text-xs text-muted-foreground sm:inline">
+                <span className="hidden text-xs text-muted-foreground sm:inline md:basis-[calc(18.75%-0.75rem)] schematic:basis-auto">
                   {a.line(site.line)}
                 </span>
                 {site.accessLog ? (

@@ -47,8 +47,8 @@ export function MetricsFilters({
     onNavigate({ range: next });
   };
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <nav aria-label={t.metrics.range} className="surface-pressed flex p-1">
+    <div className="grid items-center gap-y-3 md:grid-cols-(--axes)">
+      <nav aria-label={t.metrics.range} className="flex gap-5">
         {RANGES.map((r) => (
           <Link
             key={r}
@@ -56,7 +56,7 @@ export function MetricsFilters({
             prefetch={false}
             onClick={(event) => selectRange(event, r)}
             aria-current={r === range ? "page" : undefined}
-            className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium text-muted-foreground transition-[color,background-color,box-shadow] duration-200 hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-soft-sm md:min-h-8"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center border-y-2 border-transparent text-sm whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:border-b-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground md:min-h-9"
           >
             {t.metrics.ranges[r]}
           </Link>
@@ -69,7 +69,7 @@ export function MetricsFilters({
         id="metrics-host"
         value={host ?? ""}
         onChange={(event) => onNavigate({ host: event.target.value || null })}
-        className="field h-11 max-w-full min-w-0 px-3.5 text-sm md:h-10"
+        className="field h-11 min-w-0 px-2.5 text-sm md:col-span-2 md:mr-3 md:h-9"
       >
         <option value="">{t.metrics.allHosts}</option>
         {host && !hosts.includes(host) ? (

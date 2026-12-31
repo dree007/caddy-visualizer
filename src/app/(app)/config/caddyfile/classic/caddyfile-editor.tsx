@@ -163,7 +163,7 @@ function Result({ result, t }: { result: CaddyfileEditorResult; t: Messages }) {
 function Warnings({ warnings }: { warnings: string[] }) {
   if (warnings.length === 0) return null;
   return (
-    <ul className="flex flex-col gap-1 text-sm text-amber-700 dark:text-amber-400">
+    <ul className="flex flex-col gap-1 text-sm text-warning-ink">
       {warnings.map((warning, index) => (
         <li key={index} className="font-mono text-xs">
           {warning}
@@ -175,7 +175,7 @@ function Warnings({ warnings }: { warnings: string[] }) {
 
 const DIFF_CLASSES = {
   same: "text-muted-foreground",
-  added: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  added: "bg-good-ink/10 text-good-ink",
   removed: "bg-destructive/10 text-destructive",
 } as const;
 const DIFF_PREFIX = { same: " ", added: "+", removed: "-" } as const;

@@ -4,6 +4,13 @@ type P = Record<string, string | number>;
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
+const daysLeft = (n: number) =>
+  n < 0
+    ? `expired ${plural(-n, "day", "days")} ago`
+    : n === 0
+      ? "expires today"
+      : `${plural(n, "day", "days")} left`;
+
 export const en = {
   app: {
     name: "Caddy Visualizer",
@@ -14,6 +21,7 @@ export const en = {
   },
   nav: {
     main: "Main navigation",
+    skip: "Skip to content",
     dashboard: {
       label: "Dashboard",
       short: "Overview",
@@ -64,6 +72,10 @@ export const en = {
   },
   languages: { en: "English", de: "Deutsch" },
   common: {
+    pageNotFound: {
+      title: "Page not found",
+      text: "This page does not exist. Check the address or go back to the overview.",
+    },
     backToOverview: "Back to overview",
     cancel: "Cancel",
     delete: "Delete",
@@ -195,12 +207,14 @@ export const en = {
       "As soon as Caddy serves sites over HTTPS, their certificates appear here.",
     listLabel: "Host names and their certificates",
     details: (host: string) => `Details for ${host}`,
-    daysLeft: (n: number) =>
-      n < 0
-        ? `expired ${plural(-n, "day", "days")} ago`
-        : n === 0
-          ? "expires today"
-          : `${plural(n, "day", "days")} left`,
+    daysLeft,
+    /** Remaining time; hours below one day. */
+    timeLeft: (ms: number, days: number) =>
+      ms > 0 && ms < 86_400_000
+        ? ms < 3_600_000
+          ? "< 1 h left"
+          : `${Math.floor(ms / 3_600_000)} h left`
+        : daysLeft(days),
     fields: {
       status: "Status",
       issuer: "Issuer",
@@ -225,8 +239,13 @@ export const en = {
     charts: {
       statusTitle: "Status",
       expiryTitle: "Remaining validity",
-      expiryNote: (critical: number, warning: number) =>
-        `Soonest expiry first. Marks at ${critical} and ${warning} days.`,
+      expiryNote: (
+        critical: number,
+        warning: number,
+        criticalPercent: number,
+        warningPercent: number,
+      ) =>
+        `Soonest expiry first. Marks per certificate at ${criticalPercent} % and ${warningPercent} % of its lifetime, at most ${critical} and ${warning} days before expiry.`,
       expiryEmpty:
         "No expiry dates yet: they appear after the first successful check.",
       today: "Today",
@@ -426,7 +445,7 @@ export const en = {
       description:
         "Choose how Caddy Visualizer looks. Light and dark mode work in both designs and are set separately.",
       classic: "Classic",
-      classicHint: "Warm paper, rounded shapes.",
+      classicHint: "Graphite on white, colour only for deviations.",
       schematic: "Schematic",
       schematicHint: "Cool grey-white, navy and petrol, like a wiring diagram.",
     },
@@ -504,7 +523,6 @@ export const en = {
         action: "Add site",
       },
       siteCount: (n: number) => plural(n, "site", "sites"),
-      formSitesHeading: "Form sites",
     },
     heading: "Routes",
     intro:

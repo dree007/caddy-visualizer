@@ -15,8 +15,8 @@ export type Polarity = "neutral" | "lower-is-better";
 const FLAT = 0.005;
 
 const TONES = {
-  good: "text-(--viz-good)",
-  bad: "text-(--viz-critical)",
+  good: "text-good-ink",
+  bad: "text-critical-ink",
   neutral: "text-muted-foreground",
 } as const;
 

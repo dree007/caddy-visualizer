@@ -54,9 +54,9 @@ export function applySentence(
 }
 
 export const TONE_CLASSES: Record<Tone, string> = {
-  success: "text-emerald-600 dark:text-emerald-400",
-  progress: "text-sky-600 dark:text-sky-400",
-  warning: "text-amber-600 dark:text-amber-400",
+  success: "text-good-ink",
+  progress: "text-info-ink",
+  warning: "text-warning-ink",
   error: "text-destructive",
   neutral: "text-muted-foreground",
 };
@@ -70,9 +70,9 @@ export const TONE_ICONS: Record<Tone, LucideIcon> = {
 };
 
 export const TONE_BORDERS: Record<Tone, string> = {
-  success: "border-emerald-600/30",
-  progress: "border-sky-600/30",
-  warning: "border-amber-600/40",
+  success: "border-good-ink/30",
+  progress: "border-info-ink/30",
+  warning: "border-warning-ink/40",
   error: "border-destructive/40",
   neutral: "",
 };

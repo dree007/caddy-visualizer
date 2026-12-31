@@ -7,20 +7,20 @@ import type { Messages } from "@/i18n";
 import { getI18n } from "@/i18n/server";
 import type { OverviewSite } from "@/server/caddy/admin";
 
-/** Sites Caddy runs right now, as cards (mobile first). */
+/** Sites Caddy runs right now, one row each: host, where it goes, source, edit. */
 export async function RunningSites({ sites }: { sites: OverviewSite[] }) {
   const { t } = await getI18n();
   const r = t.runningSites;
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
+    <ul className="surface divide-y">
       {sites.map((site, index) => (
         <li
           key={`${site.listen.join()}-${site.hosts.join()}-${index}`}
-          className="surface flex min-w-0 flex-col gap-2 p-5"
+          className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 pr-2 pl-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_minmax(6rem,auto)_auto] md:py-1.5 md:pr-3 md:pl-5"
         >
-          <div className="flex items-start gap-2">
+          <div className="flex min-w-0 items-start gap-2.5">
             <span
-              className="mt-0.5 shrink-0 text-muted-foreground"
+              className="flex h-11 shrink-0 items-center text-muted-foreground md:h-9"
               title={site.https ? r.https : r.http}
             >
               {site.https ? (
@@ -31,7 +31,7 @@ export async function RunningSites({ sites }: { sites: OverviewSite[] }) {
             </span>
             <div className="flex min-w-0 flex-1 flex-col">
               {site.hosts.length === 0 ? (
-                <span className="font-mono text-sm font-medium">
+                <span className="mono flex min-h-11 items-center font-medium md:min-h-9">
                   {site.listen.join(", ")}
                 </span>
               ) : (
@@ -40,22 +40,31 @@ export async function RunningSites({ sites }: { sites: OverviewSite[] }) {
                 ))
               )}
             </div>
-            <EditLink site={site} label={r.edit(site.hosts[0] ?? "Site")} />
           </div>
 
-          <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+          <ul className="flex min-w-0 flex-col gap-0.5 pl-6.5 text-sm text-muted-foreground max-md:row-start-2 md:pl-0">
             {site.targets.length === 0 ? (
               <li>{r.noTarget}</li>
             ) : (
               site.targets.map((target, i) => (
                 <li key={i} className="min-w-0 [overflow-wrap:anywhere]">
-                  {describe(target, t)}
+                  {/* Addresses move to the next line whole, not at a hyphen. */}
+                  {describe(target, t)
+                    .split(/(?<= )/)
+                    .map((word, w) => (
+                      <span
+                        key={w}
+                        className="inline-block max-w-full whitespace-pre-wrap"
+                      >
+                        {word}
+                      </span>
+                    ))}
                 </li>
               ))
             )}
           </ul>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap justify-end gap-1.5 self-start max-md:row-start-2 max-md:pr-2 md:self-center">
             <Badge variant="outline">
               {site.source.kind === "form" ? r.form : r.manual}
             </Badge>
@@ -66,6 +75,7 @@ export async function RunningSites({ sites }: { sites: OverviewSite[] }) {
               </Badge>
             ) : null}
           </div>
+          <EditLink site={site} label={r.edit(site.hosts[0] ?? "Site")} />
         </li>
       ))}
     </ul>
@@ -75,7 +85,7 @@ export async function RunningSites({ sites }: { sites: OverviewSite[] }) {
 function HostLink({ host, https }: { host: string; https: boolean }) {
   if (host.includes("*")) {
     return (
-      <span className="text-sm font-medium [overflow-wrap:anywhere]">
+      <span className="mono flex min-h-11 items-center font-medium [overflow-wrap:anywhere] md:min-h-9">
         {host}
       </span>
     );
@@ -85,7 +95,7 @@ function HostLink({ host, https }: { host: string; https: boolean }) {
       href={`${https ? "https" : "http"}://${host}`}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex min-h-8 w-fit items-center gap-1 text-sm font-medium [overflow-wrap:anywhere] hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="mono inline-flex min-h-11 w-fit items-center gap-1.5 font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:min-h-9"
     >
       {host}
       <ExternalLink
@@ -105,14 +115,14 @@ function EditLink({ site, label }: { site: OverviewSite; label: string }) {
     <Link
       href={href}
       aria-label={label}
-      className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:size-8"
+      className="grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-md:col-start-2 max-md:row-start-1 md:size-9"
     >
       <Pencil aria-hidden className="size-4" />
     </Link>
   );
 }
 
-function describe(target: SiteTarget, t: Messages): string {
+export function describe(target: SiteTarget, t: Messages): string {
   const r = t.runningSites;
   switch (target.kind) {
     case "proxy":

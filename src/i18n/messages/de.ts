@@ -4,6 +4,13 @@ type P = Record<string, string | number>;
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
+const daysLeft = (n: number) =>
+  n < 0
+    ? `seit ${plural(-n, "Tag", "Tagen")} abgelaufen`
+    : n === 0
+      ? "läuft heute ab"
+      : `noch ${plural(n, "Tag", "Tage")}`;
+
 export const de: Messages = {
   app: {
     name: "Caddy Visualizer",
@@ -13,6 +20,7 @@ export const de: Messages = {
   },
   nav: {
     main: "Hauptnavigation",
+    skip: "Zum Inhalt springen",
     dashboard: {
       label: "Dashboard",
       short: "Übersicht",
@@ -63,6 +71,10 @@ export const de: Messages = {
   },
   languages: { en: "English", de: "Deutsch" },
   common: {
+    pageNotFound: {
+      title: "Seite nicht gefunden",
+      text: "Diese Seite gibt es nicht. Prüfe die Adresse oder gehe zurück zur Übersicht.",
+    },
     backToOverview: "Zur Übersicht",
     cancel: "Abbrechen",
     delete: "Löschen",
@@ -196,12 +208,14 @@ export const de: Messages = {
       "Sobald Caddy Sites über HTTPS ausliefert, erscheinen ihre Zertifikate hier.",
     listLabel: "Hostnamen und ihre Zertifikate",
     details: (host: string) => `Details zu ${host}`,
-    daysLeft: (n: number) =>
-      n < 0
-        ? `seit ${plural(-n, "Tag", "Tagen")} abgelaufen`
-        : n === 0
-          ? "läuft heute ab"
-          : `noch ${plural(n, "Tag", "Tage")}`,
+    daysLeft,
+    /** Remaining time; hours below one day. */
+    timeLeft: (ms, days) =>
+      ms > 0 && ms < 86_400_000
+        ? ms < 3_600_000
+          ? "noch < 1 Std."
+          : `noch ${Math.floor(ms / 3_600_000)} Std.`
+        : daysLeft(days),
     fields: {
       status: "Status",
       issuer: "Aussteller",
@@ -226,8 +240,8 @@ export const de: Messages = {
     charts: {
       statusTitle: "Status",
       expiryTitle: "Verbleibende Gültigkeit",
-      expiryNote: (critical, warning) =>
-        `Nächster Ablauf zuerst. Markierungen bei ${critical} und ${warning} Tagen.`,
+      expiryNote: (critical, warning, criticalPercent, warningPercent) =>
+        `Nächster Ablauf zuerst. Markierungen je Zertifikat bei ${criticalPercent} % und ${warningPercent} % der Laufzeit, höchstens ${critical} und ${warning} Tage vor Ablauf.`,
       expiryEmpty:
         "Noch keine Ablaufdaten: Sie erscheinen nach der ersten erfolgreichen Prüfung.",
       today: "Heute",
@@ -431,7 +445,7 @@ export const de: Messages = {
       description:
         "Wähle, wie Caddy Visualizer aussieht. Hell und Dunkel funktionieren in beiden Designs und werden getrennt eingestellt.",
       classic: "Klassisch",
-      classicHint: "Warmes Papier, runde Formen.",
+      classicHint: "Graphit auf Weiß, Farbe nur für Abweichungen.",
       schematic: "Schaltplan",
       schematicHint: "Kühles Grau-Weiß, Navy und Petrol, wie ein Schaltplan.",
     },
@@ -509,7 +523,6 @@ export const de: Messages = {
         action: "Site hinzufügen",
       },
       siteCount: (n) => plural(n, "Site", "Sites"),
-      formSitesHeading: "Formular-Sites",
     },
     heading: "Routen",
     intro:

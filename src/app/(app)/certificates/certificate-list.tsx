@@ -49,6 +49,7 @@ export function CertificateList({
                 </span>
                 <span className="ml-auto flex items-center gap-2">
                   {view.daysLeft !== null &&
+                  view.msLeft !== null &&
                   (view.status === "valid" ||
                     view.status === "expiring" ||
                     view.status === "expired") ? (
@@ -59,7 +60,7 @@ export function CertificateList({
                           : "hidden text-xs text-muted-foreground tabular-nums sm:inline"
                       }
                     >
-                      {c.daysLeft(view.daysLeft)}
+                      {c.timeLeft(view.msLeft, view.daysLeft)}
                     </span>
                   ) : null}
                   <CertificateStatusBadge view={view} t={t} />
@@ -100,7 +101,9 @@ export function CertificateList({
                       {date(check?.validTo)}
                     </Field>
                     <Field label={c.fields.daysLeft}>
-                      {view.daysLeft === null ? "–" : c.daysLeft(view.daysLeft)}
+                      {view.daysLeft === null || view.msLeft === null
+                        ? "–"
+                        : c.timeLeft(view.msLeft, view.daysLeft)}
                     </Field>
                     <Field label={c.fields.sans}>
                       {check?.sans?.length ? (

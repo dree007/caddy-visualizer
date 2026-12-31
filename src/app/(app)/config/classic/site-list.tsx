@@ -9,6 +9,7 @@ import {
   Network,
   Lock,
   LockOpen,
+  type LucideIcon,
   Pencil,
   ShieldOff,
   Trash2,
@@ -24,11 +25,9 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -77,8 +76,8 @@ export interface SiteListItem {
 export type Feedback = { tone: Tone; text: string };
 
 /**
- * One markup for all sizes: a card list on phones, denser cards on tablets and
- * a table-like grid (CSS subgrid) on desktops. Same data and actions everywhere.
+ * One markup for all sizes: stacked rows on phones, denser rows on tablets and
+ * a table on the axes of the page grid on desktops. Same data and actions everywhere.
  */
 export function SiteList({ sites }: { sites: SiteListItem[] }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -91,19 +90,20 @@ export function SiteList({ sites }: { sites: SiteListItem[] }) {
         {feedback ? <FeedbackAlert feedback={feedback} /> : null}
       </div>
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_auto_auto_auto_auto] lg:overflow-hidden lg:rounded-3xl lg:bg-card lg:shadow-soft-md">
+      <div className="border-b">
         <div
           aria-hidden
-          className="eyebrow hidden px-6 pt-5 pb-3 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:gap-x-6"
+          className="label hidden border-b border-line-control py-1.5 lg:grid lg:grid-cols-(--axes)"
         >
           <span>{l.hostname}</span>
-          <span>{l.target}</span>
+          <span className="flex justify-between pr-6 lg:col-span-2">
+            <span>{l.target}</span>
+            <span>{l.changed}</span>
+          </span>
           <span>{l.tls}</span>
-          <span>{l.changed}</span>
           <span>{l.status}</span>
-          <span />
         </div>
-        <ul className="flex flex-col gap-3 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:gap-0">
+        <ul className="flex flex-col divide-y max-lg:border-t">
           {sites.map((site) => (
             <SiteRow key={site.id} site={site} onFeedback={setFeedback} />
           ))}
@@ -134,6 +134,19 @@ function SiteRow({
     });
   }
 
+  const notes: { icon?: LucideIcon; text: string }[] = [];
+  if (site.target.kind === "redirect") {
+    notes.push({ text: l.redirect(site.target.code) });
+  } else {
+    const { skipTlsVerify, upstreams, headers } = site.target;
+    if (skipTlsVerify) notes.push({ icon: ShieldOff, text: l.skipTlsVerify });
+    if (upstreams > 0) {
+      notes.push({ icon: Network, text: l.loadBalanced(upstreams) });
+    }
+    if (headers > 0) notes.push({ icon: ListPlus, text: l.headers(headers) });
+  }
+  if (site.basicAuth) notes.push({ icon: KeyRound, text: l.basicAuth });
+
   const TlsIcon = site.tls === "off" ? LockOpen : Lock;
 
   return (
@@ -141,120 +154,100 @@ function SiteRow({
       data-enabled={enabled}
       aria-busy={pending || undefined}
       className={[
-        "surface grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-5",
-        "[grid-template-areas:'host_host'_'upstream_upstream'_'tls_updated'_'toggle_actions']",
-        "md:grid-cols-[minmax(0,1fr)_auto_auto] md:gap-x-6 md:[grid-template-areas:'host_tls_toggle'_'upstream_updated_actions']",
-        "lg:col-span-full lg:grid-cols-subgrid lg:rounded-none lg:border-t lg:bg-transparent lg:px-6 lg:py-3 lg:shadow-none lg:[grid-template-areas:none]",
+        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 text-sm",
+        "[grid-template-areas:'host_host'_'target_target'_'tls_tls'_'toggle_actions']",
+        "md:grid-cols-[minmax(0,1fr)_auto_auto] md:gap-x-6 md:[grid-template-areas:'host_tls_toggle'_'target_target_actions']",
+        "lg:grid-cols-(--axes) lg:gap-0 lg:py-0 lg:[grid-template-areas:'host_target_target_tls_toggle']",
       ].join(" ")}
     >
       <p
-        className={`min-w-0 font-medium [overflow-wrap:anywhere] [grid-area:host] lg:[grid-area:auto] ${enabled ? "" : "text-muted-foreground"}`}
+        className={`mono min-w-0 pr-3 [overflow-wrap:anywhere] [grid-area:host] max-md:text-[0.9375rem] max-md:font-semibold ${enabled ? "" : "text-muted-foreground"}`}
       >
         {site.hostname}
       </p>
 
-      <p className="flex min-w-0 items-center gap-1.5 font-mono text-sm text-muted-foreground [grid-area:upstream] lg:[grid-area:auto]">
-        {site.target.kind === "redirect" ? (
-          <CornerUpRight aria-hidden className="size-3.5 shrink-0" />
-        ) : (
-          <ArrowRight aria-hidden className="size-3.5 shrink-0 lg:hidden" />
-        )}
-        <span className="sr-only">
-          {site.target.kind === "redirect" ? l.redirectTo : l.upstream}:{" "}
-        </span>
-        <span className="min-w-0 break-all">{site.target.url}</span>
-      </p>
-
-      <div className="flex flex-wrap gap-1.5 [grid-area:tls] lg:[grid-area:auto]">
-        <Badge variant="outline" className="text-muted-foreground">
-          <TlsIcon aria-hidden data-icon="inline-start" />
-          {t.config.tls[site.tls].short}
-        </Badge>
-        {site.target.kind === "redirect" ? (
-          <Badge variant="outline" className="text-muted-foreground">
-            {l.redirect(site.target.code)}
-          </Badge>
-        ) : null}
-        {site.target.kind === "proxy" && site.target.skipTlsVerify ? (
-          <Badge variant="outline" className="text-muted-foreground">
-            <ShieldOff aria-hidden data-icon="inline-start" />
-            {l.skipTlsVerify}
-          </Badge>
-        ) : null}
-        {site.target.kind === "proxy" && site.target.upstreams > 0 ? (
-          <Badge variant="outline" className="text-muted-foreground">
-            <Network aria-hidden data-icon="inline-start" />
-            {l.loadBalanced(site.target.upstreams)}
-          </Badge>
-        ) : null}
-        {site.target.kind === "proxy" && site.target.headers > 0 ? (
-          <Badge variant="outline" className="text-muted-foreground">
-            <ListPlus aria-hidden data-icon="inline-start" />
-            {l.headers(site.target.headers)}
-          </Badge>
-        ) : null}
-        {site.basicAuth ? (
-          <Badge variant="outline" className="text-muted-foreground">
-            <KeyRound aria-hidden data-icon="inline-start" />
-            {l.basicAuth}
-          </Badge>
-        ) : null}
+      <div className="flex min-w-0 flex-col gap-x-4 gap-y-1 [grid-area:target] md:flex-row md:items-center md:justify-between lg:py-2 lg:pr-6">
+        <div className="min-w-0">
+          <p className="mono flex min-w-0 items-center gap-1.5 text-muted-foreground">
+            {site.target.kind === "redirect" ? (
+              <CornerUpRight aria-hidden className="size-3.5 shrink-0" />
+            ) : (
+              <ArrowRight aria-hidden className="size-3.5 shrink-0 lg:hidden" />
+            )}
+            <span className="sr-only">
+              {site.target.kind === "redirect" ? l.redirectTo : l.upstream}
+              :{" "}
+            </span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {site.target.url}
+            </span>
+          </p>
+          {notes.length > 0 ? (
+            <ul className="flex flex-wrap gap-x-4 text-[0.8125rem] text-muted-foreground">
+              {notes.map(({ icon: Icon, text }) => (
+                <li key={text} className="flex items-center gap-1.5">
+                  {Icon ? <Icon aria-hidden className="size-3.5" /> : null}
+                  {text}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        <p className="shrink-0 text-xs text-muted-foreground">
+          <span className="lg:sr-only">{l.changed} </span>
+          <time dateTime={site.updatedAt}>{site.updatedLabel}</time>
+        </p>
       </div>
 
-      <p className="text-right text-xs text-muted-foreground [grid-area:updated] md:text-left lg:[grid-area:auto]">
-        <span className="lg:sr-only">{l.changed} </span>
-        <time dateTime={site.updatedAt}>{site.updatedLabel}</time>
+      <p className="flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground [grid-area:tls]">
+        <TlsIcon aria-hidden className="size-3.5 shrink-0" />
+        {t.config.tls[site.tls].short}
       </p>
 
-      {/* The label makes the whole status area a ≥44px touch target. */}
-      <label
-        htmlFor={switchId}
-        className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm [grid-area:toggle] lg:[grid-area:auto]"
-      >
-        <Switch
-          id={switchId}
-          checked={enabled}
-          onCheckedChange={toggle}
-          disabled={pending}
-          aria-label={l.activeLabel(site.hostname)}
-        />
-        <span className="flex items-center gap-1.5">
-          {pending ? (
-            <Spinner aria-hidden className="size-3" />
-          ) : (
-            <span
-              aria-hidden
-              className={`size-2 rounded-full ${enabled ? "bg-emerald-500" : "bg-muted-foreground/40"}`}
-            />
-          )}
-          <span className={enabled ? "" : "text-muted-foreground"}>
-            {enabled ? l.active : l.inactive}
-          </span>
-        </span>
-      </label>
-
-      <div className="flex items-center justify-end gap-1 [grid-area:actions] lg:[grid-area:auto]">
-        <Button asChild variant="outline" className="max-md:h-11 lg:hidden">
-          <Link href={`/config/${site.id}/edit`}>
-            <Pencil aria-hidden data-icon="inline-start" />
-            {l.edit}
-          </Link>
-        </Button>
-        <Button
-          asChild
-          variant="ghost"
-          size="icon"
-          className="hidden lg:inline-flex"
+      <div className="contents lg:flex lg:items-center lg:justify-between lg:[grid-area:toggle]">
+        {/* The label makes the whole status area a ≥44px touch target. */}
+        <label
+          htmlFor={switchId}
+          className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[0.8125rem] [grid-area:toggle] lg:min-h-10"
         >
-          <Link
-            href={`/config/${site.id}/edit`}
-            aria-label={l.editLabel(site.hostname)}
-            title={l.edit}
+          <Switch
+            id={switchId}
+            checked={enabled}
+            onCheckedChange={toggle}
+            disabled={pending}
+            aria-label={l.activeLabel(site.hostname)}
+          />
+          <span className="flex items-center gap-1.5">
+            {pending ? <Spinner aria-hidden className="size-3" /> : null}
+            <span className={enabled ? "" : "text-muted-foreground"}>
+              {enabled ? l.active : l.inactive}
+            </span>
+          </span>
+        </label>
+
+        <div className="flex items-center justify-end max-lg:gap-1 max-lg:[grid-area:actions] lg:-mr-2">
+          <Button asChild variant="outline" className="max-md:h-11 lg:hidden">
+            <Link href={`/config/${site.id}/edit`}>
+              <Pencil aria-hidden data-icon="inline-start" />
+              {l.edit}
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="hidden lg:inline-flex lg:w-8"
           >
-            <Pencil aria-hidden />
-          </Link>
-        </Button>
-        <DeleteSiteDialog site={site} onFeedback={onFeedback} />
+            <Link
+              href={`/config/${site.id}/edit`}
+              aria-label={l.editLabel(site.hostname)}
+              title={l.edit}
+            >
+              <Pencil aria-hidden />
+            </Link>
+          </Button>
+          <DeleteSiteDialog site={site} onFeedback={onFeedback} />
+        </div>
       </div>
     </li>
   );
@@ -299,7 +292,7 @@ function DeleteSiteDialog({
         <Button
           variant="ghost"
           size="icon"
-          className="text-muted-foreground hover:text-destructive max-md:size-11"
+          className="text-muted-foreground hover:text-destructive max-lg:-mr-2.5 max-md:size-11 lg:w-8"
           aria-label={l.deleteLabel(site.hostname)}
           title={t.common.delete}
         >
@@ -308,9 +301,6 @@ function DeleteSiteDialog({
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogMedia className="bg-destructive/10 text-destructive">
-            <Trash2 aria-hidden />
-          </AlertDialogMedia>
           <AlertDialogTitle>{l.deleteTitle}</AlertDialogTitle>
           <AlertDialogDescription>
             <span className="font-medium break-all text-foreground">
@@ -333,7 +323,7 @@ function DeleteSiteDialog({
           </AlertDialogCancel>
           {/* A plain button: the dialog must stay open while deleting. */}
           <Button
-            className="bg-destructive text-white hover:bg-destructive/90"
+            className="border-destructive bg-destructive text-white hover:bg-destructive/90 dark:text-background"
             disabled={pending}
             onClick={confirmDelete}
           >

@@ -5,10 +5,13 @@
 @custom-variant dark (&:is(.dark *));
 /* Design "Schaltplan": `schematic:` applies below <html data-design="schematic">. */
 @custom-variant schematic (&:where([data-design="schematic"], [data-design="schematic"] *));
+/* The default design only, for shared parts whose "Schaltplan" look must stay. */
+@custom-variant classic (html:not([data-design="schematic"]) &);
 /* Installed app window: `standalone:` is on when there is no browser chrome. */
 @custom-variant standalone (@media (display-mode: standalone));
 
 @theme inline {
+  --font-weight-medium: var(--design-weight-medium);
   --font-heading: var(--font-display);
   --font-display: var(--design-font-display);
   --font-sans: var(--design-font-sans);
@@ -22,6 +25,12 @@
   --color-ember: var(--ember);
   --color-ember-soft: var(--ember-soft);
   --color-ember-ink: var(--ember-ink);
+  --color-status-error-soft: var(--status-error-soft);
+  --color-good-ink: var(--good-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-info-ink: var(--info-ink);
+  --color-critical-ink: var(--critical-ink);
+  --color-control-active: var(--control-active);
   --shadow-soft-sm: var(--soft-sm);
   --shadow-soft-md: var(--soft-md);
   --shadow-soft-lg: var(--soft-lg);
@@ -69,97 +78,99 @@
 }
 
 :root {
-  /* Atelier Soft on cream paper: a touch darker than eggshell, warm throughout. */
-  --background: #f5f0e7;
-  --band: #ede6da;
-  --card: #fbf8f2;
-  --stone: #e5dccf;
-  --foreground: #1b1712;
-  --card-foreground: #1b1712;
-  --popover: #fbf8f2;
-  --popover-foreground: #1b1712;
-  --primary: #1b1712;
-  --primary-foreground: #f8f4ec;
-  --secondary: #ede6da;
-  --secondary-foreground: #2b241d;
-  --muted: #ede6da;
-  --muted-foreground: #66594c;
-  --accent: #e9e1d4;
-  --accent-foreground: #1b1712;
-  --destructive: #b4321f;
-  --border: #e0d6c7;
-  --input: #94816c;
-  --line-control: #94816c;
-  --ring: #3a36ff;
-  --violet: #3a36ff;
-  --violet-soft: #e7e5fa;
-  --violet-ink: #2f2ae0;
-  --ember: #ff4a0d;
-  --ember-soft: #fbe2d5;
-  --ember-ink: #b3330a;
-  --soft-sm:
-    inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 0 1px rgb(70 52 32 / 0.07),
-    0 1px 2px rgb(70 52 32 / 0.06), 0 4px 10px rgb(70 52 32 / 0.05);
-  --soft-md:
-    inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 0 1px rgb(70 52 32 / 0.06),
-    0 2px 4px rgb(70 52 32 / 0.04), 0 12px 28px rgb(70 52 32 / 0.08);
-  --soft-lg:
-    0 0 0 1px rgb(70 52 32 / 0.05), 0 4px 8px rgb(70 52 32 / 0.05),
-    0 24px 56px rgb(70 52 32 / 0.14);
-  --pressed:
-    inset 0 2px 4px rgb(70 52 32 / 0.1), inset 0 0 0 1px rgb(70 52 32 / 0.07);
-  --ink-glow:
-    inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(22 18 14 / 0.24),
-    0 6px 16px rgb(22 18 14 / 0.16);
-  --chart-1: #3a36ff;
-  --chart-2: #ff4a0d;
-  --chart-3: #94816c;
-  --chart-4: #66594c;
-  --chart-5: #2b241d;
-  /* Data viz: one series hue (violet) + fixed status colors. */
-  --viz-series: #3a36ff;
-  --viz-good: #0ca30c;
-  --viz-warning: #fab219;
-  --viz-critical: #d03b3b;
-  --viz-neutral: #898781;
-  --viz-grid: #e0d6c7;
-  /* Caddyfile syntax highlighting. */
-  --syntax-address: #3a36ff;
-  --syntax-directive: #0b6a80;
-  --syntax-string: #2f7a3b;
-  --syntax-placeholder: #c2410c;
-  --syntax-matcher: #a1347c;
-  --syntax-snippet: #8a5a00;
-  --syntax-muted: #8a7b6b;
-  --radius: 1rem;
-  --sidebar: #ede6da;
-  --sidebar-foreground: #1b1712;
-  --sidebar-primary: #1b1712;
-  --sidebar-primary-foreground: #f8f4ec;
-  --sidebar-accent: #e5dccf;
-  --sidebar-accent-foreground: #1b1712;
-  --sidebar-border: #e0d6c7;
-  --sidebar-ring: #3a36ff;
-  --status-error: #b4321f;
-  --status-error-soft: rgb(180 50 31 / 0.1);
+  /* Graphite on white. Colour is reserved for deviations: amber and red. */
+  --background: #ffffff;
+  --band: #f3f4f5;
+  --card: #ffffff;
+  --stone: #e4e6e8;
+  --foreground: #1c2024;
+  --card-foreground: #1c2024;
+  --popover: #ffffff;
+  --popover-foreground: #1c2024;
+  --primary: #1c2024;
+  --primary-foreground: #ffffff;
+  --secondary: #e4e6e8;
+  --secondary-foreground: #1c2024;
+  --muted: #f3f4f5;
+  --muted-foreground: #596068;
+  --accent: #eceef0;
+  --accent-foreground: #1c2024;
+  --destructive: #b3261e;
+  --border: #dadde0;
+  --input: #838a92;
+  --line-control: #838a92;
+  --ring: #1c2024;
+  --violet: #1c2024;
+  --violet-soft: #e4e6e8;
+  --violet-ink: #1c2024;
+  --ember: #b56b00;
+  --ember-soft: #fbeed8;
+  --ember-ink: #7c4a00;
+  --soft-sm: 0 0 0 1px var(--line-control);
+  --soft-md: 0 0 0 1px var(--border);
+  --soft-lg: 0 0 0 1px var(--line-control), 0 12px 32px rgb(28 32 36 / 0.14);
+  --pressed: 0 0 #0000;
+  --ink-glow: 0 0 #0000;
+  --chart-1: #4a5159;
+  --chart-2: #b56b00;
+  --chart-3: #a4abb2;
+  --chart-4: #6f767e;
+  --chart-5: #1c2024;
+  /* Data viz: normal is grey, only 4xx/expiring (amber) and 5xx/failed (red) have colour. */
+  --viz-series: #4a5159;
+  --viz-good: #6f767e;
+  --viz-warning: #cf8400;
+  --viz-critical: #cc2f22;
+  --viz-neutral: #a4abb2;
+  --viz-grid: #dadde0;
+  /* Caddyfile syntax: steps of graphite; structure words are bold, see .syntax-*. */
+  --syntax-address: #1c2024;
+  --syntax-directive: #1c2024;
+  --syntax-string: #596068;
+  --syntax-placeholder: #4a5159;
+  --syntax-matcher: #4a5159;
+  --syntax-snippet: #1c2024;
+  --syntax-muted: #656c74;
+  --radius: 0.125rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1c2024;
+  --sidebar-primary: #1c2024;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eceef0;
+  --sidebar-accent-foreground: #1c2024;
+  --sidebar-border: #dadde0;
+  --sidebar-ring: #1c2024;
+  --status-error: #b3261e;
+  --status-error-soft: #fcebe9;
+  /* Status colours as text: ≥ 4.5:1 on card, page and band (the --viz-* fills are not). */
+  --good-ink: #596068;
+  --warning-ink: #7c4a00;
+  --info-ink: #4a5159;
+  --critical-ink: #b3261e;
+  /* Selected segment of a track. */
+  --control-active: #ffffff;
 }
 
 :root {
   /* Design "Klassisch" (default): fonts and radii. Colours live in :root/.dark above. */
   --design-font-display:
-    var(--font-inter-tight), var(--font-inter), ui-sans-serif, system-ui,
-    sans-serif;
+    var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --design-font-sans:
-    var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    var(--font-archivo), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     sans-serif;
   --design-font-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
-  --design-radius-sm: 0.5rem;
-  --design-radius-md: 0.75rem;
-  --design-radius-lg: 1rem;
-  --design-radius-xl: 1.25rem;
-  --design-radius-2xl: 1.5rem;
-  --design-radius-3xl: 1.5rem;
-  --design-radius-4xl: 2rem;
+  /* Two weights only: 400 and 600. */
+  --design-weight-medium: 600;
+  --design-radius-sm: 0.125rem;
+  --design-radius-md: 0.125rem;
+  --design-radius-lg: 0.125rem;
+  --design-radius-xl: 0.125rem;
+  --design-radius-2xl: 0.125rem;
+  --design-radius-3xl: 0.125rem;
+  --design-radius-4xl: 0.25rem;
+  /* The sheet: one lead column and four axes. Figures, charts and tables of a
+     page all start on these lines, so there is no column gap. */
+  --axes: minmax(0, 4fr) repeat(4, minmax(0, 3fr));
 }
 
 html[data-design="schematic"] {
@@ -170,6 +181,7 @@ html[data-design="schematic"] {
     var(--font-schibsted), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     sans-serif;
   --design-font-mono: var(--font-martian-mono), ui-monospace, Menlo, monospace;
+  --design-weight-medium: 500;
   --design-radius-sm: 0.25rem;
   --design-radius-md: 0.375rem;
   --design-radius-lg: 0.5rem;
@@ -180,72 +192,73 @@ html[data-design="schematic"] {
 }
 
 .dark {
-  /* Warm charcoal instead of near-black: the same paper, at dusk. */
-  --background: #25211c;
-  --band: #2c2722;
-  --card: #312b25;
-  --stone: #3b342d;
-  --foreground: #f1ebe1;
-  --card-foreground: #f1ebe1;
-  --popover: #352f28;
-  --popover-foreground: #f1ebe1;
-  --primary: #f1ebe1;
-  --primary-foreground: #25211c;
-  --secondary: #3b342d;
-  --secondary-foreground: #f1ebe1;
-  --muted: #2c2722;
-  --muted-foreground: #b8ab9b;
-  --accent: #3b342d;
-  --accent-foreground: #f1ebe1;
-  --destructive: #f08a74;
-  --border: #423a32;
-  --input: #8b7b6a;
-  --line-control: #8b7b6a;
-  --ring: #9b98ff;
-  --violet: #9b98ff;
-  --violet-soft: #37345a;
-  --violet-ink: #c3c1ff;
-  --ember: #ff7a45;
-  --ember-soft: #4a2e22;
-  --ember-ink: #ffb18e;
-  --soft-sm:
-    inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.18),
-    0 1px 2px rgb(0 0 0 / 0.2), 0 4px 10px rgb(0 0 0 / 0.14);
-  --soft-md:
-    inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.16),
-    0 2px 4px rgb(0 0 0 / 0.16), 0 12px 28px rgb(0 0 0 / 0.22);
-  --soft-lg:
-    0 0 0 1px rgb(0 0 0 / 0.2), 0 4px 8px rgb(0 0 0 / 0.2),
-    0 24px 56px rgb(0 0 0 / 0.36);
-  --pressed:
-    inset 0 2px 4px rgb(0 0 0 / 0.28), inset 0 0 0 1px rgb(0 0 0 / 0.16);
-  --ink-glow:
-    inset 0 1px 0 rgb(255 255 255 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3),
-    0 6px 16px rgb(0 0 0 / 0.24);
-  --chart-1: #7f7bff;
-  --chart-2: #ff7a45;
-  --chart-3: #8b7b6a;
-  --chart-4: #b8ab9b;
-  --chart-5: #f1ebe1;
-  --viz-series: #7f7bff;
-  --viz-grid: #423a32;
-  --syntax-address: #9b98ff;
-  --syntax-directive: #7ccbe0;
-  --syntax-string: #8fd19e;
-  --syntax-placeholder: #ff9a6b;
-  --syntax-matcher: #e58ac6;
-  --syntax-snippet: #e8b75c;
-  --syntax-muted: #9a8c7c;
-  --sidebar: #2c2722;
-  --sidebar-foreground: #f1ebe1;
-  --sidebar-primary: #f1ebe1;
-  --sidebar-primary-foreground: #25211c;
-  --sidebar-accent: #3b342d;
-  --sidebar-accent-foreground: #f1ebe1;
-  --sidebar-border: #423a32;
-  --sidebar-ring: #9b98ff;
-  --status-error: #f08a74;
-  --status-error-soft: rgb(240 138 116 / 0.15);
+  /* The same sheet in neutral graphite. */
+  --background: #16181b;
+  --band: #1e2124;
+  --card: #16181b;
+  --stone: #2d3135;
+  --foreground: #e6e8ea;
+  --card-foreground: #e6e8ea;
+  --popover: #202327;
+  --popover-foreground: #e6e8ea;
+  --primary: #e6e8ea;
+  --primary-foreground: #16181b;
+  --secondary: #2d3135;
+  --secondary-foreground: #e6e8ea;
+  --muted: #1e2124;
+  --muted-foreground: #a0a6ad;
+  --accent: #282c30;
+  --accent-foreground: #e6e8ea;
+  --destructive: #f0897b;
+  --border: #32363b;
+  --input: #747b83;
+  --line-control: #747b83;
+  --ring: #e6e8ea;
+  --violet: #e6e8ea;
+  --violet-soft: #2d3135;
+  --violet-ink: #e6e8ea;
+  --ember: #d99a35;
+  --ember-soft: #38290f;
+  --ember-ink: #e8b765;
+  --soft-sm: 0 0 0 1px var(--line-control);
+  --soft-md: 0 0 0 1px var(--border);
+  --soft-lg: 0 0 0 1px var(--line-control), 0 12px 32px rgb(0 0 0 / 0.5);
+  --pressed: 0 0 #0000;
+  --ink-glow: 0 0 #0000;
+  --chart-1: #a8aeb5;
+  --chart-2: #d99a35;
+  --chart-3: #575d64;
+  --chart-4: #80878e;
+  --chart-5: #e6e8ea;
+  --viz-series: #a8aeb5;
+  --viz-grid: #32363b;
+  --syntax-address: #e6e8ea;
+  --syntax-directive: #e6e8ea;
+  --syntax-string: #a0a6ad;
+  --syntax-placeholder: #bfc4c9;
+  --syntax-matcher: #bfc4c9;
+  --syntax-snippet: #e6e8ea;
+  --syntax-muted: #959ba3;
+  --sidebar: #16181b;
+  --sidebar-foreground: #e6e8ea;
+  --sidebar-primary: #e6e8ea;
+  --sidebar-primary-foreground: #16181b;
+  --sidebar-accent: #282c30;
+  --sidebar-accent-foreground: #e6e8ea;
+  --sidebar-border: #32363b;
+  --sidebar-ring: #e6e8ea;
+  --status-error: #f0897b;
+  --status-error-soft: #371d1a;
+  /* Status colours as text: ≥ 4.5:1 on card, page and band (the --viz-* fills are not). */
+  --good-ink: #a0a6ad;
+  --warning-ink: #e8b765;
+  --info-ink: #bfc4c9;
+  --critical-ink: #f0897b;
+  --control-active: #16181b;
+  --viz-good: #80878e;
+  --viz-warning: #d99a35;
+  --viz-critical: #e0604f;
+  --viz-neutral: #575d64;
 }
 
 html[data-design="schematic"] {
@@ -301,11 +314,11 @@ html[data-design="schematic"] {
   /* Caddyfile syntax highlighting. */
   --syntax-address: #0b6b67;
   --syntax-directive: #1f4e8c;
-  --syntax-string: #2f7a3b;
-  --syntax-placeholder: #b45309;
+  --syntax-string: #2a7035;
+  --syntax-placeholder: #9c4708;
   --syntax-matcher: #8a3a7a;
   --syntax-snippet: #8a5a00;
-  --syntax-muted: #5f7285;
+  --syntax-muted: #52657a;
   --radius: 0.5rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #0f2236;
@@ -318,6 +331,12 @@ html[data-design="schematic"] {
   /* Status (Schaltplan): error chip, as on the 5xx marks. */
   --status-error: #a82e20;
   --status-error-soft: #fbe4e0;
+  /* Status colours as text: ≥ 4.5:1 on card, page and band (the --viz-* fills are not). */
+  --good-ink: #0b6b67;
+  --warning-ink: #8a4208;
+  --info-ink: #1f4e8c;
+  --critical-ink: #a82e20;
+  --control-active: #ffffff;
 }
 
 html[data-design="schematic"].dark {
@@ -383,6 +402,12 @@ html[data-design="schematic"].dark {
   --sidebar-ring: #3cc1bb;
   --status-error: #f0907f;
   --status-error-soft: #3d1a17;
+  /* Status colours as text: ≥ 4.5:1 on card, page and band (the --viz-* fills are not). */
+  --good-ink: #6fd8d3;
+  --warning-ink: #f7c283;
+  --info-ink: #8fb8ee;
+  --critical-ink: #f0907f;
+  --control-active: #0f2236;
 }
 
 @layer base {
@@ -394,28 +419,37 @@ html[data-design="schematic"].dark {
   }
   html {
     @apply font-sans;
-    letter-spacing: 0.01em;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
-  }
-  html[data-design="schematic"] {
-    letter-spacing: normal;
     font-variant-numeric: tabular-nums;
+  }
+  html:not([data-design="schematic"]) {
+    /* Fractional glyph advances on Linux; rounded ones tear Archivo's words apart. */
+    text-rendering: geometricPrecision;
+    & :is(button, input, select, textarea) {
+      text-rendering: inherit;
+    }
   }
 }
 
 @layer components {
-  /* Raised surface: the standard card. */
+  /* A block of the page: a rule above it ("Klassisch"), a card ("Schaltplan"). */
   .surface {
-    @apply rounded-3xl bg-card text-card-foreground shadow-soft-md schematic:border schematic:border-border schematic:shadow-none;
+    @apply border-t border-border bg-card text-card-foreground schematic:rounded-3xl schematic:border;
+  }
+  /* Without a frame there is nothing to inset from: the content of a block
+     keeps the page's edges. Important, because the padding utilities on the
+     element serve the card of the "Schaltplan". */
+  html:not([data-design="schematic"]) .surface {
+    padding-inline: 0 !important;
   }
   /* Flat band one step below the page, for grouped or secondary content. */
   .surface-band {
-    @apply rounded-3xl bg-band;
+    @apply bg-band schematic:rounded-3xl;
   }
   /* Recessed track for segmented controls and inputs. */
   .surface-pressed {
-    @apply rounded-full bg-stone shadow-pressed schematic:rounded-lg schematic:shadow-none;
+    @apply rounded-lg bg-stone;
   }
   /* Horizontal insets of the page and the top bar. In a standalone window the
      viewport runs under the notch and the rounded corners (`viewport-fit:
@@ -425,36 +459,54 @@ html[data-design="schematic"].dark {
       max(1rem, env(safe-area-inset-right));
   }
   .frame-inset {
-    padding-inline: max(0.75rem, env(safe-area-inset-left))
-      max(0.75rem, env(safe-area-inset-right));
+    padding-inline: max(1rem, env(safe-area-inset-left))
+      max(1rem, env(safe-area-inset-right));
   }
   .nav-inset {
-    inset-inline: max(0.75rem, env(safe-area-inset-left))
-      max(0.75rem, env(safe-area-inset-right));
+    inset-inline: 0;
+  }
+  html[data-design="schematic"] {
+    & .frame-inset {
+      padding-inline: max(0.75rem, env(safe-area-inset-left))
+        max(0.75rem, env(safe-area-inset-right));
+    }
+    & .nav-inset {
+      inset-inline: max(0.75rem, env(safe-area-inset-left))
+        max(0.75rem, env(safe-area-inset-right));
+    }
   }
   @media (width >= 48rem) {
     .page-inset {
       padding-inline: max(1.5rem, env(safe-area-inset-left))
         max(1.5rem, env(safe-area-inset-right));
     }
-    .frame-inset {
+    .frame-inset,
+    html[data-design="schematic"] .frame-inset {
       padding-inline: max(1.5rem, env(safe-area-inset-left))
         max(1.5rem, env(safe-area-inset-right));
     }
   }
-  /* Native select/textarea in the input style: a soft recess. */
+  /* Native select/textarea in the input style. */
   .field {
-    @apply rounded-md border border-line-control/60 bg-card shadow-pressed transition-[border-color,box-shadow] duration-200 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/35 schematic:border-line-control schematic:shadow-none;
+    @apply rounded-md border border-line-control bg-card transition-[border-color,box-shadow] duration-200 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/35;
   }
   /* Hosts, IPs and upstream addresses: monospace of the active design. */
   .mono {
     @apply font-mono text-[0.9em] tracking-normal;
     font-variant-numeric: tabular-nums;
   }
-  /* Caddyfile syntax colors (see lib/caddyfile-highlight.ts); color only, so
-     the editor overlay keeps the textarea's glyph widths. */
+  html:not([data-design="schematic"]) {
+    /* Fractional glyph advances on Linux; rounded ones tear Archivo's words apart. */
+    text-rendering: geometricPrecision;
+    & :is(button, input, select, textarea) {
+      text-rendering: inherit;
+    }
+  }
+  /* Caddyfile syntax (see lib/caddyfile-highlight.ts): colour, and weight in
+     "Klassisch". Both keep the glyph widths of a monospace, so the editor
+     overlay stays on the textarea's text. */
   .syntax-address {
-    @apply text-(--syntax-address);
+    @apply font-semibold text-(--syntax-address) schematic:font-normal;
   }
   .syntax-directive {
     @apply text-(--syntax-directive);
@@ -469,7 +521,7 @@ html[data-design="schematic"].dark {
     @apply text-(--syntax-matcher);
   }
   .syntax-snippet {
-    @apply text-(--syntax-snippet);
+    @apply font-semibold text-(--syntax-snippet) schematic:font-normal;
   }
   .syntax-comment {
     @apply text-(--syntax-muted);
@@ -482,13 +534,26 @@ html[data-design="schematic"].dark {
     @apply rounded-lg bg-band font-mono text-[0.8125rem] leading-relaxed;
   }
   .display {
-    @apply font-display text-[2.25rem] leading-[1.1] font-light tracking-[-0.02em] md:text-[2.75rem] schematic:text-[1.875rem] schematic:leading-[1.15] schematic:font-bold schematic:tracking-[-0.025em] schematic:md:text-[2.125rem];
+    @apply font-display text-2xl leading-tight font-semibold tracking-[-0.01em] schematic:text-[1.875rem] schematic:leading-[1.15] schematic:font-bold schematic:tracking-[-0.025em] schematic:md:text-[2.125rem];
   }
   .heading {
-    @apply font-display text-[1.375rem] leading-tight font-light tracking-[-0.015em] schematic:text-xl schematic:font-semibold schematic:tracking-[-0.01em];
+    @apply font-display text-base leading-6 font-semibold schematic:text-xl schematic:leading-tight schematic:tracking-[-0.01em];
   }
-  .eyebrow {
-    @apply text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase;
+  /* Label of a figure or a column. */
+  .label {
+    @apply text-[0.8125rem] text-muted-foreground;
+  }
+  /* Numbers of one table column: right-aligned among themselves, while the
+     longest (data-fit) starts exactly on the column's axis. */
+  .fit {
+    display: inline-grid;
+    justify-items: end;
+    white-space: nowrap;
+  }
+  .fit::before {
+    content: attr(data-fit);
+    height: 0;
+    visibility: hidden;
   }
 }
 

@@ -34,7 +34,7 @@ export function AccountMenu({ username }: { username: string | null }) {
           size="icon"
           aria-label={username ? t.account.menu(username) : t.account.settings}
           disabled={loggingOut}
-          className="size-10 pointer-coarse:size-11 schematic:rounded-full schematic:border-input"
+          className="border-input pointer-coarse:size-11 schematic:size-10 schematic:rounded-full schematic:pointer-coarse:size-11 classic:max-md:size-11"
         >
           {loggingOut ? (
             <Spinner className="size-4" />

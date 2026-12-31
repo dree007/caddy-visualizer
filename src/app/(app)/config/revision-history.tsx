@@ -1,4 +1,4 @@
-import { History } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { type Locale, type Messages, translateCode } from "@/i18n";
@@ -35,23 +35,18 @@ export function RevisionHistory({
   const byId = new Map(revisions.map((revision) => [revision.id, revision]));
 
   return (
-    <details className="group surface">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-3xl px-5 py-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:px-7 [&::-webkit-details-marker]:hidden">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-stone text-foreground shadow-pressed">
-          <History aria-hidden className="size-4" />
-        </span>
-        <span className="flex min-w-0 flex-col">
+    <details className="group surface border-b">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none schematic:rounded-3xl schematic:px-5 schematic:py-4 schematic:md:px-7 [&::-webkit-details-marker]:hidden">
+        <span className="grid min-w-0 flex-1 items-baseline md:-mr-7 md:grid-cols-(--axes) schematic:mr-0 schematic:flex schematic:flex-initial schematic:flex-col schematic:items-stretch">
           <span className="heading">{h.heading}</span>
-          <span className="text-sm text-muted-foreground">
+          <span className="text-[0.8125rem] text-muted-foreground md:col-span-4 schematic:text-sm">
             {h.text(revisions.length)}
           </span>
         </span>
-        <span
+        <ChevronDown
           aria-hidden
-          className="ml-auto text-muted-foreground transition-transform group-open:rotate-180"
-        >
-          ▾
-        </span>
+          className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+        />
       </summary>
 
       <ol className="flex flex-col border-t">
@@ -67,9 +62,9 @@ export function RevisionHistory({
           return (
             <li
               key={revision.id}
-              className="flex flex-col gap-2 border-b px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:gap-4 md:px-5"
+              className="flex flex-col gap-2 border-b py-2.5 last:border-b-0 sm:flex-row sm:items-center sm:gap-4 schematic:px-4 schematic:py-3 schematic:md:px-5"
             >
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="grid min-w-0 flex-1 items-center gap-y-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] schematic:flex schematic:flex-col schematic:items-stretch schematic:gap-1">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   <span className="font-mono font-medium">
                     #{revision.number}

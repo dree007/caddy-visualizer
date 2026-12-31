@@ -35,11 +35,11 @@ export function CertificateSummaryTiles({
     },
   ] as const;
   return (
-    <dl className="grid grid-cols-3 gap-2 md:gap-4">
+    <dl className="surface-band grid grid-cols-3 divide-x divide-foreground/10">
       {tiles.map((tile) => (
         <div
           key={tile.key}
-          className="surface-band flex min-w-0 flex-col gap-1.5 p-4 md:p-5"
+          className="flex min-w-0 flex-col gap-1.5 p-4 md:px-6 md:py-5"
         >
           <dt className="flex items-start gap-1.5 text-xs text-muted-foreground">
             <span
@@ -50,7 +50,7 @@ export function CertificateSummaryTiles({
           </dt>
           <dd
             className={cn(
-              "font-display text-2xl leading-none font-light tabular-nums md:text-3xl",
+              "mt-auto font-display text-2xl leading-none font-medium tabular-nums md:text-[1.75rem]",
               tile.key === "problems" && tile.value > 0 && "text-destructive",
             )}
           >

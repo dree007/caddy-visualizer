@@ -6,8 +6,11 @@ import {
   type CertificateStatus,
   type CertificateView,
   countByStatus,
+  DAY_MS,
   EXPIRY_CRITICAL_DAYS,
+  EXPIRY_CRITICAL_PERCENT,
   EXPIRY_WARNING_DAYS,
+  EXPIRY_WARNING_PERCENT,
 } from "@/modules/certificates/status";
 
 /** Chart color per status; the status is always named in text as well. */
@@ -98,12 +101,10 @@ export function CertificateExpiryChart({
 }) {
   const c = t.certificates;
   const rows = byExpiry(views);
-  const scale = Math.max(
-    EXPIRY_WARNING_DAYS,
-    ...rows.map((view) => view.daysLeft),
-  );
-  const at = (days: number) =>
-    `${(Math.min(Math.max(days, 0), scale) / scale) * 100}%`;
+  const scale = Math.max(DAY_MS, ...rows.map((view) => view.msLeft));
+  const at = (ms: number) =>
+    `${(Math.min(Math.max(ms, 0), scale) / scale) * 100}%`;
+  const span = c.charts.days(Math.ceil(scale / DAY_MS));
 
   return (
     <section
@@ -115,7 +116,12 @@ export function CertificateExpiryChart({
           {c.charts.expiryTitle}
         </h2>
         <p className="text-xs text-muted-foreground">
-          {c.charts.expiryNote(EXPIRY_CRITICAL_DAYS, EXPIRY_WARNING_DAYS)}
+          {c.charts.expiryNote(
+            EXPIRY_CRITICAL_DAYS,
+            EXPIRY_WARNING_DAYS,
+            EXPIRY_CRITICAL_PERCENT,
+            EXPIRY_WARNING_PERCENT,
+          )}
         </p>
       </div>
       {rows.length === 0 ? (
@@ -130,7 +136,7 @@ export function CertificateExpiryChart({
                     {view.hostname}
                   </span>
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    {c.daysLeft(view.daysLeft)} ·{" "}
+                    {c.timeLeft(view.msLeft, view.daysLeft)} ·{" "}
                     {formatDate(view.check.validTo, locale, {
                       dateStyle: "medium",
                     })}
@@ -144,16 +150,16 @@ export function CertificateExpiryChart({
                   <span
                     className="absolute inset-y-0 left-0 rounded-sm"
                     style={{
-                      width: at(view.daysLeft),
+                      width: at(view.msLeft),
                       minWidth: 4,
                       background: colorOf(view),
                     }}
                   />
-                  {[EXPIRY_CRITICAL_DAYS, EXPIRY_WARNING_DAYS].map((days) => (
+                  {[view.criticalMs, view.warningMs].map((ms) => (
                     <span
-                      key={days}
+                      key={ms}
                       className="absolute -inset-y-1 w-px bg-foreground/30"
-                      style={{ left: at(days) }}
+                      style={{ left: at(ms) }}
                     />
                   ))}
                 </div>
@@ -165,15 +171,7 @@ export function CertificateExpiryChart({
             className="relative h-4 text-[0.6875rem] text-muted-foreground tabular-nums"
           >
             <span className="absolute left-0">{c.charts.today}</span>
-            {EXPIRY_WARNING_DAYS / scale <= 0.7 ? (
-              <span
-                className="absolute -translate-x-1/2"
-                style={{ left: at(EXPIRY_WARNING_DAYS) }}
-              >
-                {c.charts.days(EXPIRY_WARNING_DAYS)}
-              </span>
-            ) : null}
-            <span className="absolute right-0">{c.charts.days(scale)}</span>
+            <span className="absolute right-0">{span}</span>
           </div>
         </>
       )}

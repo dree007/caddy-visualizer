@@ -16,7 +16,7 @@ export default async function SettingsPage() {
   const access = await requireAccess();
   const { t } = await getI18n();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       {access.mode === "proxy" ? (
         <Alert>
           <ShieldCheck aria-hidden />

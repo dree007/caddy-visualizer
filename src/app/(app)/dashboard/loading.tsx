@@ -11,7 +11,7 @@ export default async function DashboardLoading() {
         <Skeleton className="h-9 w-64 max-w-full" />
         <Skeleton className="h-4 w-80 max-w-full" />
       </div>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 md:ml-[25%] md:grid-cols-4 schematic:md:ml-0">
         {[0, 1, 2, 3].map((index) => (
           <Skeleton
             key={index}
@@ -21,7 +21,7 @@ export default async function DashboardLoading() {
       </div>
       <div className="surface flex flex-col gap-3 p-5 md:p-7">
         <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-56 w-full" />
+        <Skeleton className="h-56 md:ml-[25%] schematic:md:ml-0" />
       </div>
     </PageLoading>
   );

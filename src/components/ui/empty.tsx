@@ -6,7 +6,7 @@ function Empty({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="empty"
       className={cn(
-        "flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-3xl p-6 text-center text-balance schematic:rounded-xl schematic:border schematic:border-dashed schematic:border-border",
+        "flex w-full min-w-0 flex-1 flex-col justify-center gap-4 border-y border-border py-6 text-balance schematic:items-center schematic:rounded-xl schematic:border schematic:border-dashed schematic:p-6 schematic:text-center",
         className,
       )}
       {...props}
@@ -18,19 +18,22 @@ function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="empty-header"
-      className={cn("flex max-w-sm flex-col items-center gap-2", className)}
+      className={cn(
+        "flex max-w-md flex-col gap-1 schematic:max-w-sm schematic:items-center schematic:gap-2",
+        className,
+      )}
       {...props}
     />
   );
 }
 
 const emptyMediaVariants = cva(
-  "mb-2 flex shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "mb-2 flex shrink-0 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default: "bg-transparent",
-        icon: "flex size-8 shrink-0 items-center justify-center rounded-full bg-stone text-foreground shadow-pressed schematic:rounded-md schematic:shadow-none [&_svg:not([class*='size-'])]:size-4",
+        icon: "flex shrink-0 text-muted-foreground schematic:size-8 schematic:items-center schematic:justify-center schematic:rounded-md schematic:bg-stone schematic:text-foreground [&_svg:not([class*='size-'])]:size-4",
       },
     },
     defaultVariants: {
@@ -59,7 +62,7 @@ function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="empty-title"
       className={cn(
-        "font-display text-xl font-light tracking-[-0.015em] schematic:font-semibold schematic:tracking-[-0.01em]",
+        "font-display text-base font-semibold schematic:text-xl schematic:tracking-[-0.01em]",
         className,
       )}
       {...props}
@@ -85,7 +88,7 @@ function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="empty-content"
       className={cn(
-        "flex w-full max-w-sm min-w-0 flex-col items-center gap-2.5 text-sm text-balance",
+        "flex w-full max-w-sm min-w-0 flex-col items-start gap-2.5 text-sm text-balance schematic:items-center",
         className,
       )}
       {...props}

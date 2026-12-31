@@ -11,6 +11,8 @@ export interface ChartBucket {
   key: string;
   /** Axis label; empty for buckets without a tick. */
   tick: string;
+  /** Hour at the start of each quarter of a day chart ("Klassisch"). */
+  quarter?: string;
   /** Full label for tooltip and table. */
   label: string;
   requests: number;

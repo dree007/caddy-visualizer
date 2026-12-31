@@ -18,18 +18,51 @@ export const CERTIFICATE_STATUSES = [
 
 export type CertificateStatus = (typeof CERTIFICATE_STATUSES)[number];
 
+/** Upper bounds of the windows; short-lived certificates get smaller ones. */
 export const EXPIRY_WARNING_DAYS = 30;
 export const EXPIRY_CRITICAL_DAYS = 7;
+/** Share of the certificate's lifetime that caps each window. */
+export const EXPIRY_WARNING_PERCENT = 25;
+export const EXPIRY_CRITICAL_PERCENT = 10;
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
+
+/**
+ * Warning and critical window of a certificate:
+ * `min(fixed days, percent of its lifetime)`. Without a usable validity
+ * period the fixed days apply.
+ */
+export function expiryWindows(
+  validFrom: Date | null,
+  validTo: Date | null,
+): { warningMs: number; criticalMs: number } {
+  const warningMs = EXPIRY_WARNING_DAYS * DAY_MS;
+  const criticalMs = EXPIRY_CRITICAL_DAYS * DAY_MS;
+  if (!validFrom || !validTo) return { warningMs, criticalMs };
+  const lifetimeMs = validTo.getTime() - validFrom.getTime();
+  if (!(lifetimeMs > 0)) return { warningMs, criticalMs };
+  return {
+    warningMs: Math.min(warningMs, (lifetimeMs * EXPIRY_WARNING_PERCENT) / 100),
+    criticalMs: Math.min(
+      criticalMs,
+      (lifetimeMs * EXPIRY_CRITICAL_PERCENT) / 100,
+    ),
+  };
+}
 
 export interface CertificateView {
   hostname: string;
   status: CertificateStatus;
-  /** Expiring within `EXPIRY_CRITICAL_DAYS`. */
+  /** Expiring within `criticalMs`. */
   critical: boolean;
   /** Whole days until `validTo`, negative once expired. */
   daysLeft: number | null;
+  /** Milliseconds until `validTo`, negative once expired. */
+  msLeft: number | null;
+  /** Remaining time at which the status becomes "expiring". */
+  warningMs: number;
+  /** Remaining time at which the certificate becomes critical. */
+  criticalMs: number;
   reason: NotApplicableReason | "blocked" | null;
   /** Message code of the last check. */
   error: string | null;
@@ -45,6 +78,8 @@ export function certificateView(
     hostname: candidate.hostname,
     critical: false,
     daysLeft: null,
+    msLeft: null,
+    ...expiryWindows(null, null),
     reason: null,
     error: null,
     check: null,
@@ -54,10 +89,16 @@ export function certificateView(
   }
   if (!check) return { ...base, status: "not-checked" };
 
-  const daysLeft = check.validTo
-    ? Math.floor((check.validTo.getTime() - now.getTime()) / DAY_MS)
-    : null;
-  const view = { ...base, daysLeft, error: check.error, check };
+  const msLeft = check.validTo ? check.validTo.getTime() - now.getTime() : null;
+  const daysLeft = msLeft === null ? null : Math.floor(msLeft / DAY_MS);
+  const view = {
+    ...base,
+    ...expiryWindows(check.validFrom, check.validTo),
+    daysLeft,
+    msLeft,
+    error: check.error,
+    check,
+  };
   switch (check.outcome) {
     case "blocked":
       return { ...view, status: "not-applicable", reason: "blocked" };
@@ -72,11 +113,11 @@ export function certificateView(
   if (!check.validTo || check.validTo <= now) {
     return { ...view, status: "expired" };
   }
-  if (daysLeft !== null && daysLeft <= EXPIRY_WARNING_DAYS) {
+  if (msLeft !== null && msLeft <= view.warningMs) {
     return {
       ...view,
       status: "expiring",
-      critical: daysLeft <= EXPIRY_CRITICAL_DAYS,
+      critical: msLeft <= view.criticalMs,
     };
   }
   return { ...view, status: "valid" };
@@ -119,6 +160,7 @@ export function countByStatus(
 
 export type DatedCertificateView = CertificateView & {
   daysLeft: number;
+  msLeft: number;
   check: CertificateCheck & { validTo: Date };
 };
 
@@ -129,9 +171,9 @@ export function byExpiry(
   return views
     .filter(
       (view): view is DatedCertificateView =>
-        view.daysLeft !== null && view.check?.validTo != null,
+        view.msLeft !== null && view.check?.validTo != null,
     )
     .sort(
-      (a, b) => a.daysLeft - b.daysLeft || a.hostname.localeCompare(b.hostname),
+      (a, b) => a.msLeft - b.msLeft || a.hostname.localeCompare(b.hostname),
     );
 }

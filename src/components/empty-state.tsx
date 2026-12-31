@@ -22,11 +22,11 @@ export function EmptyState({
   children?: ReactNode;
 }) {
   return (
-    <Empty className="surface-band min-h-72 md:min-h-80">
+    <Empty className="min-h-52 schematic:min-h-72 schematic:bg-band schematic:md:min-h-80">
       <EmptyHeader>
         <EmptyMedia
           variant="icon"
-          className="size-12 [&_svg:not([class*='size-'])]:size-5"
+          className="schematic:size-12 [&_svg:not([class*='size-'])]:size-5"
         >
           <Icon aria-hidden />
         </EmptyMedia>

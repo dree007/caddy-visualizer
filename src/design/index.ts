@@ -20,6 +20,6 @@ export function resolveDesign(cookie: string | undefined | null): Design {
 
 /** Browser UI colour per design and colour scheme (`<meta name="theme-color">`). */
 export const THEME_COLORS: Record<Design, { light: string; dark: string }> = {
-  classic: { light: "#f5f0e7", dark: "#25211c" },
+  classic: { light: "#ffffff", dark: "#16181b" },
   schematic: { light: "#edf1f5", dark: "#0b1724" },
 };

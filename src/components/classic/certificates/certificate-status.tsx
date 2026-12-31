@@ -9,7 +9,6 @@ import {
   Unplug,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import type { Messages } from "@/i18n";
 import type {
   CertificateStatus,
@@ -26,14 +25,24 @@ const ICONS: Record<CertificateStatus, LucideIcon> = {
   "not-applicable": CircleMinus,
 };
 
-/** Dot color per status; icon and label carry the meaning as well. */
-const DOTS: Partial<Record<CertificateStatus, string>> = {
-  valid: "bg-(--viz-good)",
-  expiring: "bg-(--viz-warning)",
-  unreachable: "bg-(--viz-critical)",
-};
+/** Ink of a status: grey unless something deviates; icon and word carry it as well. */
+export function statusInk(
+  view: Pick<CertificateView, "status" | "critical">,
+): string {
+  if (
+    view.critical ||
+    view.status === "expired" ||
+    view.status === "invalid" ||
+    view.status === "unreachable"
+  ) {
+    return "text-critical-ink font-semibold";
+  }
+  return view.status === "expiring"
+    ? "text-warning-ink font-semibold"
+    : "text-muted-foreground";
+}
 
-/** Calm by default; expired, invalid and the last week before expiry stand out. */
+/** Icon and word, no frame; only deviations get a color. */
 export function CertificateStatusBadge({
   view,
   t,
@@ -42,23 +51,13 @@ export function CertificateStatusBadge({
   t: Messages;
 }) {
   const Icon = ICONS[view.status];
-  const variant =
-    view.status === "expired" || view.status === "invalid"
-      ? "destructive"
-      : view.critical
-        ? "ember"
-        : view.status === "not-checked" || view.status === "not-applicable"
-          ? "secondary"
-          : "outline";
-  const dot = view.critical ? undefined : DOTS[view.status];
   return (
-    <Badge variant={variant} data-status={view.status}>
-      {dot ? (
-        <span aria-hidden className={`size-1.5 rounded-full ${dot}`} />
-      ) : (
-        <Icon aria-hidden data-icon="inline-start" />
-      )}
+    <span
+      data-status={view.status}
+      className={`inline-flex items-center gap-1.5 text-[0.8125rem] ${statusInk(view)}`}
+    >
+      <Icon aria-hidden className="size-3.5 shrink-0" />
       {t.certificates.statuses[view.status]}
-    </Badge>
+    </span>
   );
 }

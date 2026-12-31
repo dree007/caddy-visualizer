@@ -1,5 +1,6 @@
-import { CircleAlert, CircleCheck, CircleDashed, Server } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleDashed } from "lucide-react";
 
+import { SheetSection } from "@/components/preferences/settings-section";
 import { translateCode } from "@/i18n";
 import { getI18n } from "@/i18n/server";
 import { formatDateTime } from "@/lib/format";
@@ -24,7 +25,7 @@ export async function CaddyStatusCard() {
     runtime.state === "connected"
       ? {
           icon: CircleCheck,
-          tone: "text-emerald-600 dark:text-emerald-400",
+          tone: "text-good-ink",
           text: c.connected,
         }
       : runtime.state === "unreachable"
@@ -49,39 +50,32 @@ export async function CaddyStatusCard() {
   }
 
   return (
-    <section
-      aria-labelledby="caddy-status-heading"
-      className="surface flex flex-col gap-4 p-5 md:p-7"
-    >
-      <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-stone text-foreground shadow-pressed">
-          <Server aria-hidden className="size-4" />
-        </span>
-        <h2 id="caddy-status-heading" className="heading">
-          {c.heading}
-        </h2>
-      </div>
-      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
+    <SheetSection id="caddy-status" title={c.heading}>
+      <dl className="grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm md:grid-cols-[minmax(0,3fr)_minmax(0,9fr)] md:gap-x-0">
         <dt className="text-muted-foreground">{c.connection}</dt>
-        <dd className={`flex items-start gap-1.5 ${connection.tone}`}>
+        <dd
+          className={`flex items-start gap-1.5 [overflow-wrap:anywhere] ${connection.tone}`}
+        >
           <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
           {connection.text}
         </dd>
         <dt className="text-muted-foreground">{c.lastSync}</dt>
-        <dd>
+        <dd className="[overflow-wrap:anywhere]">
           {applied?.appliedAt
             ? formatDateTime(applied.appliedAt, locale)
             : t.common.none}
         </dd>
         <dt className="text-muted-foreground">{c.lastRevision}</dt>
-        <dd>{applied ? `#${applied.number}` : "–"}</dd>
+        <dd className="[overflow-wrap:anywhere]">
+          {applied ? `#${applied.number}` : "–"}
+        </dd>
         {running ? (
           <>
             <dt className="text-muted-foreground">{c.running}</dt>
-            <dd>{running}</dd>
+            <dd className="[overflow-wrap:anywhere]">{running}</dd>
           </>
         ) : null}
       </dl>
-    </section>
+    </SheetSection>
   );
 }

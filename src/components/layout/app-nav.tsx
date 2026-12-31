@@ -12,7 +12,7 @@ import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
- * Top bar sections from `md` upwards: a segmented pill control ("Klassisch")
+ * Top bar sections from `md` upwards: text tabs, underlined ("Klassisch")
  * or underlined links ("Schaltplan").
  */
 export function TopNav({ className }: { className?: string }) {
@@ -21,7 +21,7 @@ export function TopNav({ className }: { className?: string }) {
 
   return (
     <nav aria-label={t.nav.main} className={className}>
-      <ul className="surface-pressed flex items-center gap-0.5 p-1 schematic:h-full schematic:items-stretch schematic:rounded-none schematic:bg-transparent schematic:p-0">
+      <ul className="flex h-full items-stretch gap-5 lg:gap-7 schematic:gap-0.5">
         {navItems.map((item) => {
           const active = isNavItemActive(item, pathname);
           return (
@@ -35,15 +35,19 @@ export function TopNav({ className }: { className?: string }) {
                     : undefined
                 }
                 className={cn(
-                  "flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[color,background-color,box-shadow] duration-200 lg:px-4",
+                  "flex h-full items-center gap-2 border-y-2 border-transparent text-sm whitespace-nowrap text-muted-foreground transition-colors duration-200",
                   "outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                  "schematic:h-full schematic:min-h-16 schematic:rounded-none schematic:border-b-[3px] schematic:border-transparent schematic:px-3 schematic:transition-colors schematic:hover:text-violet-ink schematic:focus-visible:ring-inset lg:schematic:px-3",
+                  "schematic:min-h-16 schematic:border-t-0 schematic:border-b-[3px] schematic:px-3 schematic:font-medium schematic:hover:text-violet-ink schematic:focus-visible:ring-inset",
                   active &&
-                    "bg-card text-foreground shadow-soft-sm schematic:border-violet schematic:bg-transparent schematic:font-semibold schematic:shadow-none",
+                    "border-b-foreground font-semibold text-foreground schematic:border-violet schematic:font-semibold",
                 )}
               >
                 <item.icon
-                  className="size-4 shrink-0"
+                  className={cn(
+                    "size-4 shrink-0 schematic:block",
+                    // Text tabs; only the shortened secondary tab needs its icon.
+                    item.placement === "secondary" ? "lg:hidden" : "hidden",
+                  )}
                   strokeWidth={1.5}
                   aria-hidden
                 />
@@ -67,7 +71,7 @@ export function TopNav({ className }: { className?: string }) {
   );
 }
 
-/** Floating tab bar for phones (primary sections only). */
+/** Tab bar for phones: flat and edge to edge, floating in "Schaltplan" (primary sections only). */
 export function BottomNav({ className }: { className?: string }) {
   const pathname = usePathname();
   const { t } = useI18n();
@@ -76,11 +80,11 @@ export function BottomNav({ className }: { className?: string }) {
     <nav
       aria-label={t.nav.main}
       className={cn(
-        "rounded-full bg-card/90 p-1.5 shadow-soft-lg backdrop-blur-md schematic:rounded-xl schematic:border schematic:border-border schematic:bg-card/95",
+        "border-t border-line-control bg-card pb-[env(safe-area-inset-bottom)] schematic:rounded-xl schematic:border schematic:border-border schematic:p-1.5 schematic:shadow-soft-lg",
         className,
       )}
     >
-      <ul className="grid grid-cols-5 gap-1">
+      <ul className="grid grid-cols-5 schematic:gap-1">
         {primaryNavItems.map((item) => {
           const active = isNavItemActive(item, pathname);
           return (
@@ -89,10 +93,10 @@ export function BottomNav({ className }: { className?: string }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-medium schematic:rounded-lg",
+                  "flex h-14 flex-col items-center justify-center gap-0.5 border-t-2 border-transparent text-[0.6875rem] schematic:rounded-lg schematic:border-t-0 schematic:font-medium",
                   "text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                   active &&
-                    "bg-stone text-foreground shadow-pressed schematic:font-semibold schematic:text-violet-ink schematic:shadow-none",
+                    "border-foreground font-semibold text-foreground schematic:bg-stone schematic:font-semibold schematic:text-violet-ink",
                 )}
               >
                 <item.icon

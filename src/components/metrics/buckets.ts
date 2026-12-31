@@ -38,6 +38,10 @@ export function chartBuckets(
             ? formatDate(point.start, "en", tickOptions)
             : formatDate(point.start, locale, tickOptions)
           : "",
+      quarter:
+        hourly && index % 6 === 0
+          ? formatDate(point.start, "en", tickOptions)
+          : "",
       label: hourly ? t.metrics.chart.hourLabel(label) : label,
       requests: point.requests,
       errors: point.errors,

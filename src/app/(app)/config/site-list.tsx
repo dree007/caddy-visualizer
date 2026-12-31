@@ -404,7 +404,7 @@ function DeleteSiteDialog({
           </AlertDialogCancel>
           {/* A plain button: the dialog must stay open while deleting. */}
           <Button
-            className="bg-destructive text-white hover:bg-destructive/90"
+            className="bg-destructive text-white hover:bg-destructive/90 dark:text-background"
             disabled={pending}
             onClick={confirmDelete}
           >

@@ -16,6 +16,7 @@ import { RANGES, type Range } from "@/modules/access-log/queries";
 import { HostsTable as ClassicHostsTable } from "@/components/classic/metrics/hosts-table";
 import { MetricsFilters as ClassicMetricsFilters } from "@/components/classic/metrics/metrics-filters";
 import { RequestsChart as ClassicRequestsChart } from "@/components/classic/metrics/requests-chart";
+import { SourceIps as ClassicSourceIps } from "@/components/classic/metrics/source-ips";
 import { StatTiles as ClassicStatTiles } from "@/components/classic/metrics/stat-tiles";
 import { StatusCodes as ClassicStatusCodes } from "@/components/classic/metrics/status-codes";
 import { UpstreamDistribution as ClassicUpstreamDistribution } from "@/components/classic/metrics/upstream-distribution";
@@ -151,7 +152,20 @@ export function MetricsView({
     if (classic) {
       return (
         <>
-          <ClassicStatTiles metrics={data.metrics} />
+          <ClassicStatTiles metrics={data.metrics}>
+            {/* What the figures add up: the selection the data belongs to. */}
+            <h2
+              className={cn(
+                "heading [overflow-wrap:anywhere]",
+                data.host && "mono",
+              )}
+            >
+              {data.host ?? t.metrics.allHosts}
+            </h2>
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t.metrics.ranges[data.range]}
+            </p>
+          </ClassicStatTiles>
           <ClassicRequestsChart title={chartTitle} buckets={data.buckets} />
           {data.distribution ? (
             <ClassicUpstreamDistribution distribution={data.distribution} />
@@ -163,11 +177,7 @@ export function MetricsView({
             range={data.range}
           />
           {data.sourceIps ? (
-            <SourceIps
-              metrics={data.sourceIps}
-              maxHosts={10}
-              headingLevel={3}
-            />
+            <ClassicSourceIps metrics={data.sourceIps} maxHosts={10} />
           ) : null}
         </>
       );
@@ -195,12 +205,7 @@ export function MetricsView({
   const Filters = classic ? ClassicMetricsFilters : SchematicMetricsFilters;
 
   return (
-    <div
-      className={cn(
-        "flex flex-col",
-        classic ? "gap-4 md:gap-5" : "gap-5 md:gap-7",
-      )}
-    >
+    <div className={cn("flex flex-col", classic ? "gap-6" : "gap-5 md:gap-7")}>
       <Filters
         range={selection.range}
         host={selection.host}
@@ -211,7 +216,7 @@ export function MetricsView({
         aria-busy={pending || undefined}
         className={cn(
           "relative flex flex-col transition-opacity duration-150 motion-reduce:transition-none",
-          classic ? "gap-4 md:gap-5" : "gap-5 md:gap-7",
+          classic ? "gap-10" : "gap-5 md:gap-7",
           pending && "loading-dim",
         )}
       >

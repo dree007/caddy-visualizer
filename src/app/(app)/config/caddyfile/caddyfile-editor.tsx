@@ -175,7 +175,7 @@ function Warnings({ warnings }: { warnings: string[] }) {
 
 const DIFF_CLASSES = {
   same: "text-muted-foreground",
-  added: "bg-(--viz-good)/10 text-(--viz-good)",
+  added: "bg-good-ink/10 text-good-ink",
   removed: "bg-destructive/10 text-destructive",
 } as const;
 const DIFF_PREFIX = { same: " ", added: "+", removed: "-" } as const;

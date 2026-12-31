@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { useI18n } from "@/i18n/client";
 import {
   formatBytes,
@@ -12,11 +14,17 @@ import { rateOf, type Trend, trendOf } from "@/modules/access-log/trends";
 
 import { type Polarity, TrendBadge } from "@/components/metrics/trend";
 
-/** KPI row: the headline numbers of the selected range, each with its trend. */
+/**
+ * Headline numbers of the selected range, one per axis of the page grid; the
+ * hosts table below continues the same four columns.
+ */
 export function StatTiles({
   metrics,
+  children,
 }: {
   metrics: Pick<Metrics, "range" | "totals" | "previous">;
+  /** Lead column: what the numbers belong to. */
+  children: ReactNode;
 }) {
   const { locale, t } = useI18n();
   const m = t.metrics.tiles;
@@ -31,6 +39,7 @@ export function StatTiles({
     detail?: string;
     trend: Trend;
     polarity: Polarity;
+    alert?: boolean;
   }[] = [
     {
       label: m.requests,
@@ -47,6 +56,7 @@ export function StatTiles({
     {
       label: m.serverErrors,
       value: formatPercent(totals.byClass["5xx"], totals.requests, locale),
+      alert: totals.byClass["5xx"] > 0,
       detail: m.requestCount(formatCount(totals.byClass["5xx"], locale)),
       // Change of the error rate, so more traffic alone does not look worse.
       trend: versus(
@@ -67,28 +77,32 @@ export function StatTiles({
     },
   ];
   return (
-    <dl className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-      {tiles.map((tile) => (
-        <div
-          key={tile.label}
-          className="surface-band flex min-w-0 flex-col gap-2 p-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] md:p-6 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]"
-        >
-          <dt className="eyebrow">{tile.label}</dt>
-          <dd className="font-display text-[2rem] leading-none font-light tracking-[-0.02em] tabular-nums md:text-[2.5rem]">
-            {tile.value}
-          </dd>
-          <dd className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
-            <TrendBadge
-              trend={tile.trend}
-              polarity={tile.polarity}
-              range={range}
-              locale={locale}
-              t={t}
-            />
-            {tile.detail ? <span>{tile.detail}</span> : null}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="grid gap-y-4 border-t border-foreground pt-3 md:grid-cols-(--axes)">
+      <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 md:block md:pr-4">
+        {children}
+      </div>
+      <dl className="grid grid-cols-2 gap-y-5 md:col-span-4 md:grid-cols-4">
+        {tiles.map((tile) => (
+          <div key={tile.label} className="flex min-w-0 flex-col pr-3">
+            <dt className="label leading-6">{tile.label}</dt>
+            <dd
+              className={`mt-1 text-[1.75rem] leading-8 font-semibold tracking-[-0.01em] whitespace-nowrap ${tile.alert ? "text-critical-ink" : ""}`}
+            >
+              {tile.value}
+            </dd>
+            <dd className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+              <TrendBadge
+                trend={tile.trend}
+                polarity={tile.polarity}
+                range={range}
+                locale={locale}
+                t={t}
+              />
+              {tile.detail ? <span>{tile.detail}</span> : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

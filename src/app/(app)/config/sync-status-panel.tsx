@@ -7,10 +7,23 @@ import type { SyncStatus } from "@/modules/caddy/sync-status";
 import { SyncActions } from "./sync-actions";
 import {
   SYNC_TONES,
+  type Tone,
   TONE_BORDERS,
   TONE_CLASSES,
   TONE_ICONS,
 } from "./sync-labels";
+
+const TINT =
+  "classic:before:absolute classic:before:-inset-y-px classic:before:-inset-x-3 classic:before:-z-10 classic:before:border-y classic:border-transparent";
+
+/** A deviation colours the whole band, a synchronized Caddy keeps graphite rules. */
+const CLASSIC_BANDS: Record<Tone, string> = {
+  success: "classic:border-foreground",
+  progress: "classic:border-foreground",
+  neutral: "classic:border-foreground",
+  warning: `classic:before:border-warning-ink classic:before:bg-warning-ink/10 ${TINT}`,
+  error: `classic:before:border-destructive classic:before:bg-destructive/10 ${TINT}`,
+};
 
 /**
  * Desired state (stored configuration) vs. applied state (what Caddy was last
@@ -81,25 +94,40 @@ export function SyncStatusPanel({
       break;
   }
 
+  // Only a deviation colours its title; "Schaltplan" colours just the icon.
+  const ink =
+    tone === "error" || tone === "warning"
+      ? `${TONE_CLASSES[tone]} schematic:text-foreground`
+      : "";
+
   return (
     <section
       aria-labelledby="sync-heading"
       aria-busy={tone === "progress" || undefined}
-      className={`surface flex flex-col gap-3 p-5 ${TONE_BORDERS[tone]}`}
+      className={`surface relative flex flex-col gap-1 py-3 schematic:gap-3 schematic:p-5 classic:isolate classic:border-y classic:py-4 ${TONE_BORDERS[tone]} ${CLASSIC_BANDS[tone]}`}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start schematic:gap-3">
         <Icon
           aria-hidden
-          className={`mt-0.5 size-5 shrink-0 ${TONE_CLASSES[tone]} ${state === "applying" ? "animate-spin" : ""}`}
+          className={`absolute top-4.5 left-0 size-5 shrink-0 schematic:static schematic:mt-0.5 schematic:size-5 ${TONE_CLASSES[tone]} ${state === "applying" ? "animate-spin" : ""}`}
         />
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 id="sync-heading" className="font-medium">
+        <div className="grid min-w-0 flex-1 gap-y-1 max-md:pl-7 md:grid-cols-(--axes) schematic:flex schematic:flex-initial schematic:flex-col schematic:max-md:pl-0">
+          <h2
+            id="sync-heading"
+            className={`font-semibold md:pl-7 schematic:pl-0 schematic:text-base schematic:font-medium ${ink}`}
+          >
             {title}
           </h2>
-          <p className="text-sm text-muted-foreground">{detail}</p>
+          <p className="text-sm text-muted-foreground md:col-span-4 classic:leading-6">
+            {detail}
+          </p>
         </div>
       </div>
-      {actions ? <div className="sm:pl-8">{actions}</div> : null}
+      {actions ? (
+        <div className="mt-2 max-md:pl-7 md:pl-[25%] schematic:mt-0 schematic:pl-0 schematic:sm:pl-8">
+          {actions}
+        </div>
+      ) : null}
     </section>
   );
 }

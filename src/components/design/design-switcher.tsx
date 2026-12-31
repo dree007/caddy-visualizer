@@ -1,6 +1,7 @@
 "use client";
 
 import { Palette } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 import {
   DropdownMenuLabel,
@@ -48,16 +49,35 @@ export function DesignMenuGroup() {
   );
 }
 
-/** Design choice in Settings: one card per design. */
+/** Set when the pick was made with the keyboard; the next switcher takes the focus back. */
+let restoreFocus = false;
+
+/**
+ * Design choice in Settings: one card per design. Each design renders its own
+ * page, so the switcher is mounted anew after a pick and would drop the keyboard focus.
+ */
 export function DesignSwitcher({ labelledBy }: { labelledBy: string }) {
   const { design, setDesign } = useDesign();
   const texts = useDesignTexts();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!restoreFocus) return;
+    restoreFocus = false;
+    box.current
+      ?.querySelector<HTMLElement>('[role="radio"][data-state="checked"]')
+      ?.focus();
+  }, []);
   return (
-    <ChoiceGroup
-      value={design}
-      onValueChange={setDesign}
-      labelledBy={labelledBy}
-      options={DESIGNS.map((option) => ({ value: option, ...texts[option] }))}
-    />
+    <div ref={box} className="contents">
+      <ChoiceGroup
+        value={design}
+        onValueChange={(next) => {
+          restoreFocus = box.current?.contains(document.activeElement) ?? false;
+          setDesign(next);
+        }}
+        labelledBy={labelledBy}
+        options={DESIGNS.map((option) => ({ value: option, ...texts[option] }))}
+      />
+    </div>
   );
 }

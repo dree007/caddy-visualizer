@@ -13,7 +13,7 @@ export default async function CaddyfilePage() {
   const c = t.caddyfile;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <div className="flex flex-col gap-1">
         <Link
           href="/config"
@@ -23,10 +23,10 @@ export default async function CaddyfilePage() {
           {t.common.backToOverview}
         </Link>
         <h2 className="heading text-2xl">{c.heading}</h2>
-        <p className="text-sm text-muted-foreground">{c.intro}</p>
+        <p className="max-w-prose text-sm text-muted-foreground">{c.intro}</p>
       </div>
 
-      <section className="surface flex flex-col gap-4 p-5 sm:p-7">
+      <section className="flex flex-col gap-4 border-t border-foreground pt-4">
         {status.state === "ok" ? (
           <>
             {status.replaced ? (
@@ -35,7 +35,9 @@ export default async function CaddyfilePage() {
             {!status.writable ? (
               <Notice tone="warning">{c.notWritable}</Notice>
             ) : null}
-            <p className="text-sm text-muted-foreground">{c.rules}</p>
+            <p className="max-w-prose text-sm text-muted-foreground">
+              {c.rules}
+            </p>
             <CaddyfileEditor
               initialContent={status.content}
               initialSha256={status.sha256}

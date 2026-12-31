@@ -1,9 +1,6 @@
 import { CircleAlert, ShieldCheck } from "lucide-react";
 
-import {
-  CertificateExpiryChart,
-  CertificateStatusDistribution,
-} from "@/components/classic/certificates/certificate-charts";
+import { CertificateStatusSummary } from "@/components/classic/certificates/certificate-charts";
 import { EmptyState } from "@/components/empty-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { translateCode } from "@/i18n";
@@ -22,28 +19,29 @@ export default async function CertificatesPage() {
   const c = t.certificates;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-sm text-muted-foreground">
-            {overview.running
-              ? c.runningNote
-              : overview.lastCheckedAt
-                ? c.lastRun(formatDateTime(overview.lastCheckedAt, locale))
-                : c.neverRun}
-          </p>
-          <p className="max-w-prose text-xs text-muted-foreground">
-            {c.observedNote}
-          </p>
-        </div>
+    <div className="flex flex-col gap-10">
+      <div className="grid gap-y-3 md:grid-cols-(--axes)">
+        <p className="text-sm text-muted-foreground">
+          {overview.running
+            ? c.runningNote
+            : overview.lastCheckedAt
+              ? c.lastRun(formatDateTime(overview.lastCheckedAt, locale))
+              : c.neverRun}
+        </p>
+        <p className="max-w-prose text-xs text-muted-foreground md:col-span-3">
+          {c.observedNote}
+        </p>
         {overview.state === "not-configured" ? null : (
-          <CheckNow running={overview.running} />
+          <div className="md:justify-self-end">
+            <CheckNow running={overview.running} />
+          </div>
         )}
       </div>
 
       {overview.state === "ok" ? null : (
         <Alert
           variant={overview.state === "unreachable" ? "destructive" : "default"}
+          className="-mt-4"
         >
           <CircleAlert aria-hidden />
           <AlertDescription>
@@ -62,18 +60,11 @@ export default async function CertificatesPage() {
         />
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <CertificateStatusDistribution
-              views={overview.views}
-              locale={locale}
-              t={t}
-            />
-            <CertificateExpiryChart
-              views={overview.views}
-              locale={locale}
-              t={t}
-            />
-          </div>
+          <CertificateStatusSummary
+            views={overview.views}
+            locale={locale}
+            t={t}
+          />
           <CertificateList views={overview.views} locale={locale} t={t} />
         </>
       )}

@@ -8,11 +8,12 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { useI18n } from "@/i18n/client";
 import {
@@ -29,6 +30,7 @@ import {
 import { HEADER_NAME_MAX_LENGTH } from "@/modules/caddy/upstream-headers";
 
 import { FieldError } from "./field-error";
+import { Field, SheetRow, SwitchRow, useSheet } from "./sheet-form";
 
 /** Load balancing on/off plus the form values, kept while switched off. */
 export interface LbState {
@@ -71,6 +73,7 @@ export function LoadBalancingFields({
   const [keys, setKeys] = useState(() => input.backends.map((_, i) => i));
   const [nextKey, setNextKey] = useState(input.backends.length);
   const weighted = input.policy === "weighted_round_robin";
+  const sheet = useSheet();
 
   const set = (patch: Partial<LoadBalancingInput>) =>
     onChange({ enabled, input: { ...input, ...patch } });
@@ -130,14 +133,18 @@ export function LoadBalancingFields({
     ] as const
   ).some((key) => errorFor(`lb.${key}`));
 
+  const Root = sheet ? Fragment : "div";
   return (
-    <div className="flex flex-col gap-4 rounded-2xl bg-band p-4">
+    <Root
+      {...(sheet ? {} : { className: "flex flex-col gap-4 border-t pt-6" })}
+    >
       <input
         type="hidden"
         name="loadBalancing"
         value={enabled ? JSON.stringify(input) : ""}
       />
       <Toggle
+        row
         id="lb-enabled"
         field="lb.backends"
         label={l.title}
@@ -148,141 +155,161 @@ export function LoadBalancingFields({
 
       {enabled ? (
         <>
-          <div className="flex flex-col gap-1">
-            <span id="lb-upstreams-label" className="text-sm font-medium">
-              {l.upstreams}
-            </span>
-            <p className="text-xs text-muted-foreground">{l.upstreamsHint}</p>
-          </div>
-          <ol
-            aria-labelledby="lb-upstreams-label"
-            className="flex flex-col gap-3"
+          <UpstreamsGroup
+            sheet={sheet}
+            head={
+              <>
+                <span id="lb-upstreams-label" className="text-sm font-medium">
+                  {l.upstreams}
+                </span>
+                <p className="text-xs text-muted-foreground">
+                  {l.upstreamsHint}
+                </p>
+              </>
+            }
           >
-            {input.backends.map((row, index) => {
-              const id = `lb-backend-${keys[index]}`;
-              const key = `lb.backends.${index}` as const;
-              const n = index + 1;
-              return (
-                <li
-                  key={keys[index]}
-                  aria-label={l.upstream(n)}
-                  className="flex flex-col gap-3 rounded-xl bg-card p-3 shadow-soft-sm"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {l.upstream(n)}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <label className="mr-2 flex min-h-11 cursor-pointer items-center gap-2 text-xs md:min-h-8">
-                        <Switch
-                          checked={row.enabled}
-                          onCheckedChange={(checked) =>
-                            setRow(index, { enabled: checked })
-                          }
-                          aria-label={`${l.upstream(n)}: ${l.enabled}`}
-                        />
-                        <span aria-hidden>{l.enabled}</span>
-                      </label>
-                      <IconButton
-                        label={l.moveUp(n)}
-                        disabled={index === 0}
-                        onClick={() => move(index, -1)}
-                      >
-                        <ArrowUp aria-hidden />
-                      </IconButton>
-                      <IconButton
-                        label={l.moveDown(n)}
-                        disabled={index === input.backends.length - 1}
-                        onClick={() => move(index, 1)}
-                      >
-                        <ArrowDown aria-hidden />
-                      </IconButton>
-                      <IconButton
-                        label={l.remove(n)}
-                        destructive
-                        onClick={() =>
-                          reorder(
-                            input.backends.filter((_, i) => i !== index),
-                            keys.filter((_, i) => i !== index),
-                          )
-                        }
-                      >
-                        <X aria-hidden />
-                      </IconButton>
-                    </div>
-                  </div>
-                  <div
-                    className={`grid gap-3 ${weighted ? "sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_6rem]" : "sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}
-                  >
-                    <TextField
-                      id={`${id}-upstream`}
-                      field={`${key}.upstream`}
-                      label={l.address}
-                      value={row.upstream}
-                      placeholder="http://192.168.20.10:8080"
-                      inputMode="url"
-                      maxLength={2048}
-                      mono
-                      error={errorFor(`${key}.upstream`)}
-                      onValue={(next) => setRow(index, { upstream: next })}
-                      onBlur={() => onBlurField(`${key}.upstream`)}
-                    />
-                    <TextField
-                      id={`${id}-label`}
-                      field={`${key}.label`}
-                      label={l.label}
-                      value={row.label}
-                      maxLength={LABEL_MAX_LENGTH}
-                      error={errorFor(`${key}.label`)}
-                      onValue={(next) => setRow(index, { label: next })}
-                      onBlur={() => onBlurField(`${key}.label`)}
-                    />
-                    {weighted ? (
-                      <TextField
-                        id={`${id}-weight`}
-                        field={`${key}.weight`}
-                        label={l.weight}
-                        value={row.weight}
-                        inputMode="numeric"
-                        maxLength={3}
-                        error={errorFor(`${key}.weight`)}
-                        onValue={(next) => setRow(index, { weight: next })}
-                        onBlur={() => onBlurField(`${key}.weight`)}
-                      />
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          <FieldError id="lb-backends-error" error={errorFor("lb.backends")} />
-          <div className="flex flex-col gap-1">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={input.backends.length >= BACKENDS_MAX}
-              onClick={() => {
-                reorder(
-                  [
-                    ...input.backends,
-                    { upstream: "", label: "", weight: "1", enabled: true },
-                  ],
-                  [...keys, nextKey],
-                );
-                setNextKey(nextKey + 1);
-              }}
-              className="h-11 w-fit md:h-9"
+            <ol
+              aria-labelledby="lb-upstreams-label"
+              className="flex flex-col gap-3"
             >
-              <Plus aria-hidden data-icon="inline-start" />
-              {l.add}
-            </Button>
-            {weighted ? (
-              <p className="text-xs text-muted-foreground">{l.weightHint}</p>
-            ) : null}
-          </div>
+              {input.backends.map((row, index) => {
+                const id = `lb-backend-${keys[index]}`;
+                const key = `lb.backends.${index}` as const;
+                const n = index + 1;
+                return (
+                  <li
+                    key={keys[index]}
+                    aria-label={l.upstream(n)}
+                    className={cn(
+                      "flex flex-col gap-3",
+                      sheet
+                        ? "border-t py-3 first:border-t-0 first:pt-0"
+                        : "rounded-xl bg-band p-3",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {l.upstream(n)}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <label className="mr-2 flex min-h-11 cursor-pointer items-center gap-2 text-xs md:min-h-8">
+                          <Switch
+                            checked={row.enabled}
+                            onCheckedChange={(checked) =>
+                              setRow(index, { enabled: checked })
+                            }
+                            aria-label={`${l.upstream(n)}: ${l.enabled}`}
+                          />
+                          <span aria-hidden>{l.enabled}</span>
+                        </label>
+                        <IconButton
+                          label={l.moveUp(n)}
+                          disabled={index === 0}
+                          onClick={() => move(index, -1)}
+                        >
+                          <ArrowUp aria-hidden />
+                        </IconButton>
+                        <IconButton
+                          label={l.moveDown(n)}
+                          disabled={index === input.backends.length - 1}
+                          onClick={() => move(index, 1)}
+                        >
+                          <ArrowDown aria-hidden />
+                        </IconButton>
+                        <IconButton
+                          label={l.remove(n)}
+                          destructive
+                          onClick={() =>
+                            reorder(
+                              input.backends.filter((_, i) => i !== index),
+                              keys.filter((_, i) => i !== index),
+                            )
+                          }
+                        >
+                          <X aria-hidden />
+                        </IconButton>
+                      </div>
+                    </div>
+                    <div
+                      className={`grid gap-3 ${weighted ? "sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_6rem]" : "sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}
+                    >
+                      <TextField
+                        id={`${id}-upstream`}
+                        field={`${key}.upstream`}
+                        label={l.address}
+                        value={row.upstream}
+                        placeholder="http://192.168.20.10:8080"
+                        inputMode="url"
+                        maxLength={2048}
+                        mono
+                        error={errorFor(`${key}.upstream`)}
+                        onValue={(next) => setRow(index, { upstream: next })}
+                        onBlur={() => onBlurField(`${key}.upstream`)}
+                      />
+                      <TextField
+                        id={`${id}-label`}
+                        field={`${key}.label`}
+                        label={l.label}
+                        value={row.label}
+                        maxLength={LABEL_MAX_LENGTH}
+                        error={errorFor(`${key}.label`)}
+                        onValue={(next) => setRow(index, { label: next })}
+                        onBlur={() => onBlurField(`${key}.label`)}
+                      />
+                      {weighted ? (
+                        <TextField
+                          id={`${id}-weight`}
+                          field={`${key}.weight`}
+                          label={l.weight}
+                          value={row.weight}
+                          inputMode="numeric"
+                          maxLength={3}
+                          error={errorFor(`${key}.weight`)}
+                          onValue={(next) => setRow(index, { weight: next })}
+                          onBlur={() => onBlurField(`${key}.weight`)}
+                        />
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+            <FieldError
+              id="lb-backends-error"
+              error={errorFor("lb.backends")}
+            />
+            <div className="flex flex-col gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={input.backends.length >= BACKENDS_MAX}
+                onClick={() => {
+                  reorder(
+                    [
+                      ...input.backends,
+                      { upstream: "", label: "", weight: "1", enabled: true },
+                    ],
+                    [...keys, nextKey],
+                  );
+                  setNextKey(nextKey + 1);
+                }}
+                className="h-11 w-fit md:h-9"
+              >
+                <Plus aria-hidden data-icon="inline-start" />
+                {l.add}
+              </Button>
+              {weighted ? (
+                <p className="text-xs text-muted-foreground">{l.weightHint}</p>
+              ) : null}
+            </div>
+          </UpstreamsGroup>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="lb-policy">{l.policy}</Label>
+          <Field
+            id="lb-policy"
+            label={l.policy}
+            hint={l.policies[input.policy as LbPolicy]?.description ?? ""}
+            error={errorFor("lb.policy")}
+          >
             <select
               id="lb-policy"
               data-field="lb.policy"
@@ -298,13 +325,10 @@ export function LoadBalancingFields({
                 </option>
               ))}
             </select>
-            <FieldError id="lb-policy-error" error={errorFor("lb.policy")} />
-            <p id="lb-policy-hint" className="text-xs text-muted-foreground">
-              {l.policies[input.policy as LbPolicy]?.description}
-            </p>
-          </div>
+          </Field>
           {input.policy === "header"
             ? text("header", {
+                row: true,
                 label: l.header,
                 hint: l.headerHint,
                 placeholder: "X-Tenant",
@@ -314,6 +338,7 @@ export function LoadBalancingFields({
             : null}
           {input.policy === "cookie"
             ? text("cookie", {
+                row: true,
                 label: l.cookie,
                 hint: l.cookieHint,
                 maxLength: COOKIE_NAME_MAX_LENGTH,
@@ -323,9 +348,17 @@ export function LoadBalancingFields({
 
           <details
             open={anyAdvanced || advancedError || undefined}
-            className="group flex flex-col gap-4 rounded-xl bg-card p-3 shadow-soft-sm"
+            className={cn(
+              "group flex flex-col gap-4",
+              sheet ? "border-t" : "rounded-xl bg-band p-3",
+            )}
           >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium md:min-h-8 [&::-webkit-details-marker]:hidden">
+            <summary
+              className={cn(
+                "flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium md:min-h-8 [&::-webkit-details-marker]:hidden",
+                sheet && "py-2",
+              )}
+            >
               <ChevronRight
                 aria-hidden
                 className="size-4 transition-transform group-open:rotate-90"
@@ -335,8 +368,14 @@ export function LoadBalancingFields({
                 {l.advancedHint}
               </span>
             </summary>
-            <div className="mt-3 flex flex-col gap-5">
+            <div
+              className={cn(
+                "flex flex-col",
+                sheet ? "[&>:first-child]:border-t-0" : "mt-3 gap-5",
+              )}
+            >
               <Toggle
+                row
                 id="lb-active"
                 label={l.active}
                 hint={l.activeHint}
@@ -344,7 +383,7 @@ export function LoadBalancingFields({
                 onChange={(next) => set({ active: next })}
               />
               {input.active ? (
-                <Grid>
+                <Grid sheet={sheet}>
                   {text("healthUri", {
                     label: l.healthUri,
                     placeholder: "/health",
@@ -385,6 +424,7 @@ export function LoadBalancingFields({
               ) : null}
 
               <Toggle
+                row
                 id="lb-passive"
                 label={l.passive}
                 hint={l.passiveHint}
@@ -392,7 +432,7 @@ export function LoadBalancingFields({
                 onChange={(next) => set({ passive: next })}
               />
               {input.passive ? (
-                <Grid>
+                <Grid sheet={sheet}>
                   {text("failDuration", {
                     label: l.failDuration,
                     placeholder: "30s",
@@ -422,6 +462,7 @@ export function LoadBalancingFields({
               ) : null}
 
               <Toggle
+                row
                 id="lb-retries"
                 label={l.retries}
                 hint={l.retriesHint}
@@ -430,7 +471,7 @@ export function LoadBalancingFields({
               />
               {input.retries ? (
                 <>
-                  <Grid>
+                  <Grid sheet={sheet}>
                     {text("retryCount", {
                       label: l.retryCount,
                       hint: l.optionalHint,
@@ -452,70 +493,113 @@ export function LoadBalancingFields({
                       mono: true,
                     })}
                   </Grid>
-                  <fieldset
-                    aria-describedby="lb-retryMethods-hint"
-                    className="flex flex-col gap-2"
-                  >
-                    <legend className="mb-2 text-sm font-medium">
-                      {l.retryMethods}
-                    </legend>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      {RETRY_METHODS.map((method, index) => (
-                        <label
-                          key={method}
-                          className="flex min-h-11 cursor-pointer items-center gap-2 font-mono text-sm md:min-h-8"
-                        >
-                          <input
-                            type="checkbox"
-                            data-field={
-                              index === 0 ? "lb.retryMethods" : undefined
-                            }
-                            checked={input.retryMethods.includes(method)}
-                            onChange={(event) =>
-                              set({
-                                retryMethods: event.target.checked
-                                  ? [...input.retryMethods, method]
-                                  : input.retryMethods.filter(
-                                      (m) => m !== method,
-                                    ),
-                              })
-                            }
-                            className="size-4 accent-primary"
-                          />
-                          {method}
-                        </label>
-                      ))}
-                    </div>
-                    <FieldError
-                      id="lb-retryMethods-error"
-                      error={errorFor("lb.retryMethods")}
-                    />
-                    <p
-                      id="lb-retryMethods-hint"
-                      className="flex items-start gap-1.5 text-xs text-muted-foreground"
+                  <ValueCell sheet={sheet}>
+                    <fieldset
+                      aria-describedby="lb-retryMethods-hint"
+                      className="flex flex-col gap-2"
                     >
-                      <TriangleAlert
-                        aria-hidden
-                        className="mt-px size-3.5 shrink-0"
+                      <legend className="mb-2 text-sm font-medium">
+                        {l.retryMethods}
+                      </legend>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1">
+                        {RETRY_METHODS.map((method, index) => (
+                          <label
+                            key={method}
+                            className="flex min-h-11 cursor-pointer items-center gap-2 font-mono text-sm md:min-h-8"
+                          >
+                            <input
+                              type="checkbox"
+                              data-field={
+                                index === 0 ? "lb.retryMethods" : undefined
+                              }
+                              checked={input.retryMethods.includes(method)}
+                              onChange={(event) =>
+                                set({
+                                  retryMethods: event.target.checked
+                                    ? [...input.retryMethods, method]
+                                    : input.retryMethods.filter(
+                                        (m) => m !== method,
+                                      ),
+                                })
+                              }
+                              className="size-4 accent-primary"
+                            />
+                            {method}
+                          </label>
+                        ))}
+                      </div>
+                      <FieldError
+                        id="lb-retryMethods-error"
+                        error={errorFor("lb.retryMethods")}
                       />
-                      {l.retryWarning}
-                    </p>
-                  </fieldset>
+                      <p
+                        id="lb-retryMethods-hint"
+                        className="flex items-start gap-1.5 text-xs text-muted-foreground"
+                      >
+                        <TriangleAlert
+                          aria-hidden
+                          className="mt-px size-3.5 shrink-0"
+                        />
+                        {l.retryWarning}
+                      </p>
+                    </fieldset>
+                  </ValueCell>
                 </>
               ) : null}
             </div>
           </details>
         </>
       ) : null}
-    </div>
+    </Root>
   );
 }
 
-function Grid({ children }: { children: ReactNode }) {
-  return <div className="grid gap-3 sm:grid-cols-2">{children}</div>;
+/** The upstream list: a sheet row in "Klassisch", plain siblings otherwise. */
+function UpstreamsGroup({
+  sheet,
+  head,
+  children,
+}: {
+  sheet: boolean;
+  head: ReactNode;
+  children: ReactNode;
+}) {
+  if (sheet) return <SheetRow head={head}>{children}</SheetRow>;
+  return (
+    <>
+      <div className="flex flex-col gap-1">{head}</div>
+      {children}
+    </>
+  );
+}
+
+/** Content under a switch row, on the value axes. */
+function ValueCell({
+  sheet,
+  children,
+}: {
+  sheet: boolean;
+  children: ReactNode;
+}) {
+  return sheet ? (
+    <SheetRow head={null} className="border-t-0 pt-0">
+      {children}
+    </SheetRow>
+  ) : (
+    children
+  );
+}
+
+function Grid({ sheet, children }: { sheet: boolean; children: ReactNode }) {
+  return (
+    <ValueCell sheet={sheet}>
+      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    </ValueCell>
+  );
 }
 
 function Toggle({
+  row = false,
   id,
   field,
   label,
@@ -523,6 +607,8 @@ function Toggle({
   checked,
   onChange,
 }: {
+  /** A row of the sheet; inside the advanced block it stays inline. */
+  row?: boolean;
   id: string;
   field?: LbFieldKey;
   label: string;
@@ -530,6 +616,21 @@ function Toggle({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const sheet = useSheet();
+  if (row && sheet) {
+    return (
+      <SwitchRow id={id} label={label} hint={hint}>
+        <Switch
+          id={id}
+          data-field={field}
+          checked={checked}
+          onCheckedChange={onChange}
+          aria-describedby={`${id}-hint`}
+          className="mt-0.5"
+        />
+      </SwitchRow>
+    );
+  }
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="flex flex-col gap-1">
@@ -575,6 +676,8 @@ function IconButton({
 }
 
 interface TextFieldProps {
+  /** A row of the sheet (top level) instead of a small stacked field. */
+  row?: boolean;
   id: string;
   field: LbFieldKey;
   label: string;
@@ -590,6 +693,7 @@ interface TextFieldProps {
 }
 
 function TextField({
+  row = false,
   id,
   field,
   label,
@@ -606,11 +710,10 @@ function TextField({
   const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
     .filter(Boolean)
     .join(" ");
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={id} className="text-xs">
-        {label}
-      </Label>
+  const sheet = useSheet();
+  const asRow = row && sheet;
+  const control = (
+    <>
       <Input
         id={id}
         data-field={field}
@@ -629,11 +732,34 @@ function TextField({
         className={`h-11 md:h-9 ${mono ? "font-mono" : ""}`}
       />
       <FieldError id={`${id}-error`} error={error} />
-      {hint ? (
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-          {hint}
-        </p>
-      ) : null}
+    </>
+  );
+  const hintText = hint ? (
+    <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+      {hint}
+    </p>
+  ) : null;
+  if (asRow) {
+    return (
+      <SheetRow
+        head={
+          <>
+            <Label htmlFor={id}>{label}</Label>
+            {hintText}
+          </>
+        }
+      >
+        {control}
+      </SheetRow>
+    );
+  }
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={id} className="text-xs">
+        {label}
+      </Label>
+      {control}
+      {hintText}
     </div>
   );
 }

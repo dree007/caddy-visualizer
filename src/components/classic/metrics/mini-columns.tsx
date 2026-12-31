@@ -63,18 +63,18 @@ export function MiniColumns({
       onFocus={() => setActive((a) => a ?? values.length - 1)}
       onBlur={() => setActive(null)}
       onKeyDown={onKeyDown}
-      className={`relative flex items-end gap-[2px] rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card ${className ?? "h-14"}`}
+      className={`relative flex items-end outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card ${className ?? "h-14"}`}
     >
       <span
         aria-hidden
         className="absolute inset-x-0 bottom-0 h-px"
-        style={{ background: "var(--viz-grid)" }}
+        style={{ background: "var(--line-control)" }}
       />
       {values.map((value, index) => (
         <span
           key={index}
           aria-hidden
-          className="relative block min-w-0 flex-1 rounded-t-[3px] transition-opacity duration-150"
+          className="relative block min-w-0 flex-1 border-r border-background transition-opacity duration-150"
           style={{
             height:
               max > 0 && value > 0 ? `max(2px, ${(value / max) * 100}%)` : 0,
@@ -86,7 +86,7 @@ export function MiniColumns({
       {current !== null && active !== null ? (
         <span
           role="status"
-          className="pointer-events-none absolute bottom-full z-10 mb-2 flex -translate-x-1/2 flex-col rounded-xl bg-popover px-3 py-2 text-xs whitespace-nowrap shadow-soft-lg"
+          className="pointer-events-none absolute bottom-full z-10 mb-2 flex -translate-x-1/2 flex-col rounded-sm bg-popover px-3 py-2 text-xs whitespace-nowrap shadow-soft-lg"
           style={{
             left: `clamp(3rem, ${((active + 0.5) / values.length) * 100}%, calc(100% - 3rem))`,
           }}

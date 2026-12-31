@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import {
+  Archivo,
   Geist_Mono,
-  Inter,
-  Inter_Tight,
   Martian_Mono,
   Schibsted_Grotesk,
 } from "next/font/google";
@@ -20,12 +19,7 @@ import "./globals.css";
 // All font variables sit on <html> so switching the design needs no new class
 // names; a font file is only downloaded once the active design's CSS uses its
 // family. The "Schaltplan" fonts are not preloaded: the default is "Klassisch".
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const interTight = Inter_Tight({
-  subsets: ["latin"],
-  weight: ["300", "400"],
-  variable: "--font-inter-tight",
-});
+const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo" });
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
@@ -41,7 +35,7 @@ const martianMono = Martian_Mono({
   preload: false,
 });
 
-const FONT_VARIABLES = [inter, interTight, geistMono, schibsted, martianMono]
+const FONT_VARIABLES = [archivo, geistMono, schibsted, martianMono]
   .map((font) => font.variable)
   .join(" ");
 
@@ -55,7 +49,7 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: { index: false, follow: false },
     // Launch from the home screen as a standalone window: iOS needs this meta
     // (Android reads `display` from the manifest). The status bar stays opaque —
-    // a translucent one would put white text on the light paper.
+    // a translucent one would put white text on the light page.
     appleWebApp: {
       capable: true,
       title: t.app.name,
